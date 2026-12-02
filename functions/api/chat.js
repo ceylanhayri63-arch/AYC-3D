@@ -44,7 +44,7 @@ export async function onRequestPost(context) {
     return Response.json({ error: "Lütfen bir mesaj yazın." }, { status: 400 });
   }
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
       messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
       max_tokens: 450,
       temperature: 0.35
