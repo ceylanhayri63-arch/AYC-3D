@@ -161,3 +161,14 @@ body{background:#fff;color:#17212d}
 .product-quantity{width:88px;height:42px;padding:8px 10px;border:1px solid #d5e0e9;border-radius:8px;background:#fff;color:#172536;font:inherit;font-size:14px;text-align:center}
 .product-quantity:focus{outline:2px solid rgba(7,139,211,.2);border-color:#078bd3}
 .product-info .add-to-cart{margin-top:9px}
+
+.catalog-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,.45fr) auto;gap:14px;align-items:end;margin:26px 0 20px;padding:18px;background:#f7fafd;border:1px solid #e0e8ef;border-radius:14px}
+.catalog-tools label,.checkout-fields label{display:grid;gap:7px;color:#40566a;font-size:12px;font-weight:700}
+.catalog-tools input,.catalog-tools select,.checkout-fields input,.order-preference input{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #d5e0e9;border-radius:8px;background:#fff;color:#172536}
+.catalog-result-count{margin:0 0 10px;color:#617487;font-size:12px;font-weight:700;white-space:nowrap}
+.product-card[hidden]{display:none!important}
+.checkout-contact{margin:22px 0;padding:18px;border:1px solid #dfe7ef;border-radius:12px;background:#fff}
+.checkout-contact h3{margin:0 0 14px;color:#1b2c3d;font-size:15px}
+.checkout-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.checkout-contact .order-preference{display:grid;gap:7px;margin-top:10px}
+@media(max-width:650px){.catalog-tools{grid-template-columns:1fr}.catalog-result-count{margin:0}.checkout-fields{grid-template-columns:1fr}}
