@@ -44,12 +44,15 @@ export async function onRequestPost(context) {
     return Response.json({ error: "Lütfen bir mesaj yazın." }, { status: 400 });
   }
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+    const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-      max_tokens: 450,
+      max_completion_tokens: 450,
       temperature: 0.35
     });
-    const reply = typeof result?.response === "string" ? result.response.trim() : "";
+    const rawReply = typeof result?.response === "string"
+      ? result.response
+      : result?.choices?.[0]?.message?.content;
+    const reply = typeof rawReply === "string" ? rawReply.trim() : "";
     if (!reply) throw new Error("Empty model response");
     return Response.json({ reply }, {
       headers: { "Cache-Control": "no-store" }
