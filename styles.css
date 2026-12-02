@@ -17,3 +17,8 @@
 .octopus-word span{color:var(--blue)}
 @media(max-width:1000px){.product-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.product-grid-four{grid-template-columns:1fr}.product-grid-four .product-art{height:220px}.product-grid-four .product-info p{min-height:0}}
+
+.wholesale-price{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0 13px;margin:0 0 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wholesale-price span{font-size:9px;line-height:1.5;color:#91a2b3}
+.wholesale-price strong{font-size:21px;white-space:nowrap;color:var(--blue);letter-spacing:-.7px}
+.product-grid-four .wholesale-price{min-height:56px}
