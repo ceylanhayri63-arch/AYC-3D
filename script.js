@@ -1,11 +1,58 @@
 (() => {
-const menuButton=document.querySelector(".menu-toggle"),nav=document.querySelector("#main-nav");
-if(menuButton&&nav){menuButton.addEventListener("click",()=>{const open=nav.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menuButton.setAttribute("aria-expanded","false");}));}
-const config=window.AYC3D_CONFIG||{},phone=String(config.whatsappNumber||"").replace(/\D/g,"");
-if(phone&&!document.querySelector(".whatsapp-float")){const a=document.createElement("a");a.className="whatsapp-float";a.href="https://wa.me/"+phone+"?text="+encodeURIComponent("Merhaba AYC 3D Teknoloji, ürünleriniz hakkında bilgi almak istiyorum.");a.target="_blank";a.rel="noopener noreferrer";a.innerHTML='<span class="whatsapp-icon">✆</span><span>WhatsApp ile ulaşın</span>';document.body.appendChild(a);}
-const year=document.querySelector("#year");if(year)year.textContent=new Date().getFullYear();
-const lines=[...document.querySelectorAll(".order-line")],countEl=document.querySelector("#order-count"),totalEl=document.querySelector("#order-total"),btn=document.querySelector("#order-whatsapp"),pref=document.querySelector("#order-preference"),status=document.querySelector("#order-status"),fmt=n=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(n)+" TL";
-function calc(){let count=0,total=0;lines.forEach(line=>{const q=Math.max(0,Math.floor(Number(line.querySelector("input").value)||0)),sub=q*Number(line.dataset.price);count+=q;total+=sub;line.querySelector(".line-total").textContent=fmt(sub);});if(countEl)countEl.textContent=count+" adet";if(totalEl)totalEl.textContent=fmt(total);if(btn)btn.disabled=!count||!phone;if(status&&count)status.textContent="Ön fiyat hesaplandı. Sipariş ve teslimat teyidi AYC ekibine aittir.";return{count,total};}
-lines.forEach(line=>line.querySelector("input").addEventListener("input",calc));if(btn)btn.addEventListener("click",()=>{const s=calc();if(!s.count||!phone)return;const items=lines.map(l=>{const q=Math.max(0,Math.floor(Number(l.querySelector("input").value)||0));return q?l.dataset.product+": "+q+" adet × "+l.dataset.price+" TL = "+fmt(q*Number(l.dataset.price)):null;}).filter(Boolean);const msg=["Merhaba AYC 3D Teknoloji, toptan sipariş teklifi almak istiyorum.","",...items,"","Toplam adet: "+s.count,"Ön fiyat toplamı: "+fmt(s.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"","Bu mesaj sipariş onayı değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");if(status)status.textContent="Talep WhatsApp'ta hazırlandı; göndermek için onay verin.";});calc();
-const form=document.querySelector("#inquiry-form"),note=document.querySelector("#form-note");if(form)form.addEventListener("submit",e=>{e.preventDefault();const d=new FormData(form),name=String(d.get("name")||"").trim(),message=String(d.get("message")||"").trim();if(!name||!message){note.textContent="Lütfen adınızı ve talebinizi yazın.";return;}if(!phone){note.textContent="WhatsApp numarası yapılandırılmamış.";return;}const body=["Merhaba AYC 3D Teknoloji,","Ad / Firma: "+name,"E-posta: "+(d.get("email")||"Belirtilmedi"),"Talep türü: "+d.get("topic"),"Talep: "+message].join("\n");window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(body),"_blank","noopener,noreferrer");note.textContent="WhatsApp mesajı hazırlandı. Göndermek için WhatsApp ekranından onay verin.";});
+  const menuButton=document.querySelector(".menu-toggle"),nav=document.querySelector("#main-nav");
+  if(menuButton&&nav){menuButton.addEventListener("click",()=>{const open=nav.classList.toggle("open");menuButton.setAttribute("aria-expanded",String(open));});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menuButton.setAttribute("aria-expanded","false");}));}
+  const config=window.AYC3D_CONFIG||{},phone=String(config.whatsappNumber||"").replace(/\D/g,"");
+  if(phone&&!document.querySelector(".whatsapp-float")){const a=document.createElement("a");a.className="whatsapp-float";a.href="https://wa.me/"+phone+"?text="+encodeURIComponent("Merhaba AYC 3D Teknoloji, ürünleriniz hakkında bilgi almak istiyorum.");a.target="_blank";a.rel="noopener noreferrer";a.innerHTML='<span class="whatsapp-icon">✆</span><span>WhatsApp ile ulaşın</span>';document.body.appendChild(a);}
+  const year=document.querySelector("#year");if(year)year.textContent=new Date().getFullYear();
+  const cart=new Map(),itemsEl=document.querySelector("#cart-items"),countEl=document.querySelector("#order-count"),totalEl=document.querySelector("#order-total"),sendBtn=document.querySelector("#order-whatsapp"),pref=document.querySelector("#order-preference"),status=document.querySelector("#order-status");
+  const fmt=n=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(n)+" TL";
+  function renderCart(){
+    let count=0,total=0;
+    if(itemsEl)itemsEl.replaceChildren();
+    if(!cart.size&&itemsEl){const p=document.createElement("p");p.className="cart-empty";p.textContent="Sepetin şu an boş. Ürünlerden “Sepete ekle” butonuna basarak başlayabilirsin.";itemsEl.append(p);}
+    cart.forEach((item,name)=>{
+      count+=item.qty;total+=item.qty*item.price;
+      const row=document.createElement("div");row.className="cart-line";
+      const info=document.createElement("div");info.className="cart-product";
+      const title=document.createElement("b");title.textContent=name;
+      const price=document.createElement("small");price.textContent="Birim fiyat: "+fmt(item.price);info.append(title,price);
+      const controls=document.createElement("div");controls.className="cart-controls";
+      const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label",name+" adedini azalt");
+      const qty=document.createElement("input");qty.type="number";qty.min="1";qty.step="1";qty.inputMode="numeric";qty.value=item.qty;qty.setAttribute("aria-label",name+" adedi");
+      const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label",name+" adedini artır");
+      const remove=document.createElement("button");remove.type="button";remove.className="cart-remove";remove.textContent="Kaldır";
+      minus.addEventListener("click",()=>{if(item.qty<=1)cart.delete(name);else item.qty--;renderCart();});
+      plus.addEventListener("click",()=>{item.qty++;renderCart();});
+      qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));if(!Number.isFinite(n)||n<1)cart.delete(name);else item.qty=n;renderCart();});
+      remove.addEventListener("click",()=>{cart.delete(name);renderCart();});
+      controls.append(minus,qty,plus,remove);
+      const subtotal=document.createElement("strong");subtotal.className="cart-subtotal";subtotal.textContent=fmt(item.qty*item.price);
+      row.append(info,controls,subtotal);itemsEl.append(row);
+    });
+    if(countEl)countEl.textContent=count+" adet";
+    if(totalEl)totalEl.textContent=fmt(total);
+    if(sendBtn)sendBtn.disabled=!cart.size||!phone;
+    if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
+    return {count,total};
+  }
+  document.querySelectorAll(".add-to-cart").forEach(button=>button.addEventListener("click",()=>{
+    const name=button.dataset.product,price=Number(button.dataset.price),existing=cart.get(name);
+    if(!name||!Number.isFinite(price)||price<=0)return;
+    if(existing)existing.qty++;else cart.set(name,{price,qty:1});
+    renderCart();
+    const old=button.textContent;button.textContent="Eklendi ✓";button.setAttribute("aria-label",name+" sepete eklendi");
+    window.setTimeout(()=>{button.textContent=old;button.removeAttribute("aria-label");},1100);
+    const cartSection=document.querySelector("#hizli-siparis");
+    if(cartSection&&window.matchMedia("(max-width: 700px)").matches)cartSection.scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  if(sendBtn)sendBtn.addEventListener("click",()=>{
+    const summary=renderCart();if(!summary.count||!phone)return;
+    const rows=[...cart.entries()].map(([name,item])=>name+": "+item.qty+" adet × "+fmt(item.price)+" = "+fmt(item.qty*item.price));
+    const message=["Merhaba AYC 3D Teknoloji, sepetim için toptan sipariş teklifi almak istiyorum.","",...rows,"","Toplam ürün: "+summary.count+" adet","Ön fiyat toplamı: "+fmt(summary.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"","Bu mesaj sipariş onayı değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");
+    window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+    if(status)status.textContent="WhatsApp mesajı hazırlandı. Göndermek için WhatsApp ekranından onay verin.";
+  });
+  const form=document.querySelector("#inquiry-form"),note=document.querySelector("#form-note");
+  if(form)form.addEventListener("submit",e=>{e.preventDefault();const d=new FormData(form),name=String(d.get("name")||"").trim(),message=String(d.get("message")||"").trim();if(!name||!message){note.textContent="Lütfen adınızı ve talebinizi yazın.";return;}if(!phone){note.textContent="WhatsApp numarası yapılandırılmamış.";return;}const body=["Merhaba AYC 3D Teknoloji,","Ad / Firma: "+name,"E-posta: "+(d.get("email")||"Belirtilmedi"),"Talep türü: "+d.get("topic"),"Talep: "+message].join("\n");window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(body),"_blank","noopener,noreferrer");note.textContent="WhatsApp mesajı hazırlandı. Göndermek için WhatsApp ekranından onay verin.";});
+  renderCart();
 })();
