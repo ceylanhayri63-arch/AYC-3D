@@ -53,12 +53,12 @@
     });
     try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify([...cart.entries()]));}catch(_){/* storage limits do not block cart use */}
     if(countEl)countEl.textContent=count+" adet";
+    const rate=discountRate(count),discount=subtotal*rate,total=subtotal-discount;
     let floatingCart=document.querySelector(".cart-float");
     if(!floatingCart){floatingCart=document.createElement("a");floatingCart.className="cart-float";floatingCart.href="#cart";floatingCart.setAttribute("aria-label","Sepete git");document.body.appendChild(floatingCart);}
     floatingCart.textContent=count?("Sepet · "+count+" ürün · "+fmt(total)+"  →"):"Sepet boş";
     floatingCart.classList.toggle("has-items",count>0);
     const navCartCount=document.querySelector("#nav-cart-count");if(navCartCount)navCartCount.textContent=count;
-    const rate=discountRate(count),discount=subtotal*rate,total=subtotal-discount;
     if(totalEl)totalEl.textContent=fmt(total);
     const discountEl=document.querySelector("#order-discount");
     if(discountEl)discountEl.textContent=discount?("-"+fmt(discount)+" (%"+Math.round(rate*100)+")"):"Yok";
