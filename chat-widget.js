@@ -100,6 +100,7 @@
       addWhatsAppAction(handoff);
       history.push({ role: "assistant", content: "Müşteriyi doğrudan WhatsApp bağlantısına yönlendirdim." });
       updateWhatsAppLink();
+      busy = false;
       return;
     }
     const waiting = addMessage("Yanıt hazırlanıyor…", "assistant waiting");
