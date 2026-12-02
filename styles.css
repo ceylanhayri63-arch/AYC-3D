@@ -155,3 +155,9 @@ body{background:#fff;color:#17212d}
 /* Visible cart shortcut in the main navigation */
 .nav .nav-cart-link{display:inline-flex;align-items:center;gap:7px;color:#087fbe;font-weight:800}
 .nav-cart-link span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#078bd3;color:#fff;font-size:10px}
+
+/* Quantity field on each product card */
+.product-quantity-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#506275;font-size:11px;font-weight:700}
+.product-quantity{width:88px;height:42px;padding:8px 10px;border:1px solid #d5e0e9;border-radius:8px;background:#fff;color:#172536;font:inherit;font-size:14px;text-align:center}
+.product-quantity:focus{outline:2px solid rgba(7,139,211,.2);border-color:#078bd3}
+.product-info .add-to-cart{margin-top:9px}
