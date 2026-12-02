@@ -33,7 +33,7 @@
 
 /* AYC 3D AI customer assistant */
 .ayc-chat{position:fixed;left:22px;bottom:22px;z-index:30;font-family:inherit;color:#eef5ff}
-.ayc-chat-launch{display:flex;align-items:center;gap:9px;padding:12px 16px;border:1px solid rgba(0,168,255,.55);border-radius:999px;background:#071522;color:#f5faff;font:800 12px inherit;box-shadow:0 12px 36px rgba(0,0,0,.4);cursor:pointer}
+.ayc-chat-launch{font:inherit;font-size:12px;font-weight:800;display:flex;align-items:center;gap:9px;padding:12px 16px;border:1px solid rgba(0,168,255,.55);border-radius:999px;background:#071522;color:#f5faff;font:800 12px inherit;box-shadow:0 12px 36px rgba(0,0,0,.4);cursor:pointer}
 .ayc-chat-launch-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#078ee0;color:white;font-size:17px}
 .ayc-chat-online{width:7px;height:7px;border-radius:50%;background:#32d583;box-shadow:0 0 10px #32d583}
 .ayc-chat-panel{position:absolute;left:0;bottom:62px;width:min(370px,calc(100vw - 28px));height:min(570px,calc(100dvh - 110px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(0,168,255,.35);border-radius:18px;background:#08111d;box-shadow:0 22px 70px rgba(0,0,0,.58)}
