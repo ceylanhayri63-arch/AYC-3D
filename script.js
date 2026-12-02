@@ -31,6 +31,7 @@
       row.append(info,controls,subtotal);itemsEl.append(row);
     });
     if(countEl)countEl.textContent=count+" adet";
+    const navCartCount=document.querySelector("#nav-cart-count");if(navCartCount)navCartCount.textContent=count;
     const rate=discountRate(count),discount=subtotal*rate,total=subtotal-discount;
     if(totalEl)totalEl.textContent=fmt(total);
     const discountEl=document.querySelector("#order-discount");
