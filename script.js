@@ -65,6 +65,13 @@
     if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
     return {count,total,subtotal,discount,rate};
   }
+  document.querySelectorAll(".catalog-quote").forEach(button=>button.addEventListener("click",()=>{
+    const card=button.closest(".product-card"),name=button.dataset.product;
+    const qty=Math.max(1,Math.floor(Number(card?.querySelector(".product-quantity")?.value||1)));
+    if(!phone){if(status)status.textContent="WhatsApp iletişim numarası ayarlanmamış.";return;}
+    const message=["Merhaba AYC 3D Teknoloji, şu ürün için fiyat teklifi istiyorum.","Ürün: "+name,"Adet: "+qty,"Renk/model tercihi: "+(pref?.value?.trim()||"Belirtilmedi"),"Lütfen fiyat ve tahmini üretim süresini iletin."].join("\\n");
+    window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  }));
   document.querySelectorAll(".add-to-cart").forEach(button=>button.addEventListener("click",()=>{
     const name=button.dataset.product,price=Number(button.dataset.price),existing=cart.get(name);
     const qtyInput=button.parentElement.querySelector(".product-quantity");
