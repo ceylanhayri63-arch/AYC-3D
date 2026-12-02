@@ -53,6 +53,10 @@
     });
     try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify([...cart.entries()]));}catch(_){/* storage limits do not block cart use */}
     if(countEl)countEl.textContent=count+" adet";
+    let floatingCart=document.querySelector(".cart-float");
+    if(!floatingCart){floatingCart=document.createElement("a");floatingCart.className="cart-float";floatingCart.href="#cart";floatingCart.setAttribute("aria-label","Sepete git");document.body.appendChild(floatingCart);}
+    floatingCart.textContent=count?("Sepet · "+count+" ürün · "+fmt(total)+"  →"):"Sepet boş";
+    floatingCart.classList.toggle("has-items",count>0);
     const navCartCount=document.querySelector("#nav-cart-count");if(navCartCount)navCartCount.textContent=count;
     const rate=discountRate(count),discount=subtotal*rate,total=subtotal-discount;
     if(totalEl)totalEl.textContent=fmt(total);
@@ -61,7 +65,7 @@
     const subtotalEl=document.querySelector("#order-subtotal");
     if(subtotalEl)subtotalEl.textContent=fmt(subtotal);
     const discountNote=document.querySelector("#order-discount-note");
-    if(discountNote)discountNote.textContent=count>50?"50 adedi aşan siparişlerde otomatik indirim uygulanmaz. Özel indirim talebiniz varsa bizimle görüşün.":count>10?"11–50 adet arası karışık ürün siparişlerinde %10 indirim uygulandı.":"10 adet ve altında indirim uygulanmaz.";
+    if(discountNote)discountNote.textContent=count>50?"50 adedi aşan siparişlerde otomatik indirim uygulanmaz. Özel indirim talebiniz varsa bizimle görüşün.":count>10?"11–50 adet arası siparişlerde fiyatı belli ürünlere %10 indirim uygulandı.":"10 adet ve altında indirim uygulanmaz.";
     if(sendBtn)sendBtn.disabled=!cart.size||!phone;
     if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
     return {count,total,subtotal,discount,rate};
