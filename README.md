@@ -7,6 +7,8 @@ A lightweight, responsive Turkish-language website for AYC 3D Teknoloji.
 - `index.html` — homepage and content sections
 - `styles.css` — responsive visual system (electric blue, black, metallic silver)
 - `script.js` — mobile navigation and inquiry form behavior
+- `chat-widget.js` — floating AI customer assistant interface
+- `functions/api/chat.js` — Cloudflare Pages Functions AI chat endpoint
 - `config.js` — public contact configuration
 - `assets/favicon.svg` — site icon
 
@@ -35,6 +37,16 @@ The currently shared public address is a Cloudflare Worker URL. The repository c
 This project has no framework build step. If you intentionally create a separate Cloudflare Pages project, use the repository root as the build output directory and leave the build command empty. Do not create a second production project unless that is the intended hosting architecture.
 
 The temporary `workers.dev` address is not a substitute for a registered business domain. Once a domain is registered and connected, update the site's canonical/social metadata and publish a sitemap for that domain.
+
+## AI customer assistant setup
+
+The chat interface and AYC-specific assistant prompt are included in the repository. The server endpoint uses Cloudflare Workers AI through an `AI` binding and the `@cf/meta/llama-3.1-8b-instruct` model.
+
+Important: adding these source files to GitHub does not, by itself, activate AI on the existing `workers.dev` deployment. The host must deploy the `functions/api/chat.js` file as a Cloudflare Pages Function (or the same handler must be wired into the existing Worker router), and the deployed runtime must have a Workers AI binding named `AI`. Cloudflare documents the binding setup here: https://developers.cloudflare.com/workers-ai/configuration/bindings/
+
+Workers AI currently documents a free allocation of 10,000 Neurons per day; model usage and availability vary, and requests stop when free limits are exceeded. Check current usage and pricing before scaling: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+Before public launch, configure Cloudflare rate limiting for `POST /api/chat`, test the endpoint, and monitor AI usage. The chat is an assistant, not an order-confirmation or payment system. It only uses the business facts explicitly listed in its prompt and must refer unknown stock, delivery, shipping, or terms questions to a human.
 
 ## Important before launch
 
