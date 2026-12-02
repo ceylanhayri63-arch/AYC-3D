@@ -1,0 +1,121 @@
+const API_PATH_INIT = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
+const API_PATH_RETRIEVE = "/payment/iyzipos/checkoutform/auth/ecom/detail";
+const PRODUCT_PRICES = new Map([
+  ["Spinball", 65], ["Karışık anahtarlık", 35],
+  ["Çakmak kılıfı – çakmak dahil", 50], ["Dönen ahtapot", 65]
+]);
+
+const json = (data, status=200) => Response.json(data, {status, headers:{"Cache-Control":"no-store"}});
+const clean = (v, n=200) => String(v ?? "").trim().slice(0,n);
+const money = n => (Math.round(n*100)/100).toFixed(2);
+const html = (title, message) => new Response(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title} | AYC 3D</title><body style="font:16px Arial;background:#f4f7fb;padding:40px;color:#172033"><main style="max-width:620px;margin:8vh auto;background:white;padding:32px;border-radius:16px"><h1>${title}</h1><p>${message}</p><a href="/">AYC 3D mağazasına dön</a></main></body></html>`, {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+function b64(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);}
+async function hmacHex(key, message){
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(key),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(message)));
+  return [...sig].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function iyziRequest(env,path,body){
+  const apiKey=env.IYZICO_API_KEY, secret=env.IYZICO_SECRET_KEY;
+  if(!apiKey||!secret) throw new Error("Ödeme sağlayıcısı anahtarları tanımlanmamış.");
+  const rnd=String(Date.now())+crypto.randomUUID().replaceAll("-","");
+  const payload=JSON.stringify(body);
+  const signature=await hmacHex(secret,rnd+path+payload);
+  const authorization="IYZWSv2 "+b64(new TextEncoder().encode(rnd+":"+signature));
+  const base=env.IYZICO_BASE_URL||"https://sandbox-api.iyzipay.com";
+  const res=await fetch(base+path,{method:"POST",headers:{"Authorization":authorization,"x-iyzi-rnd":rnd,"Content-Type":"application/json"},body:payload});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||data.status!=="success") throw new Error(data.errorMessage||"Ödeme sağlayıcısı isteği reddetti.");
+  return data;
+}
+function parseBuyerName(full){
+  const p=clean(full,100).split(/\s+/).filter(Boolean);
+  if(p.length<2) return null;
+  return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
+}
+function buildTotals(items){
+  if(!Array.isArray(items)||!items.length||items.length>30) throw new Error("Sepet bilgisi geçersiz.");
+  let count=0,subtotal=0;
+  const lines=items.map(row=>{
+    const name=clean(row?.name,100),qty=Number(row?.qty),price=PRODUCT_PRICES.get(name);
+    if(price===undefined||!Number.isInteger(qty)||qty<1||qty>500) throw new Error("Sepette fiyatı henüz belirlenmemiş veya geçersiz ürün var. Lütfen teklif isteyin.");
+    count+=qty;subtotal+=price*qty;
+    return {name,qty,price};
+  });
+  if(count>500) throw new Error("Sipariş adedi çevrimiçi ödeme sınırını aşıyor; teklif isteyin.");
+  const rate=count>10&&count<=50?0.10:0;
+  return {count,subtotal,discount:subtotal*rate,total:subtotal*(1-rate),lines};
+}
+export async function createPayment(request,env){
+  if(request.method!=="POST") return json({error:"Yalnızca POST."},405);
+  if(!env.DB) return json({error:"Sipariş veritabanı henüz bağlanmadı."},503);
+  if(!env.IYZICO_API_KEY||!env.IYZICO_SECRET_KEY) return json({error:"iyzico mağaza anahtarları henüz tanımlanmadı."},503);
+  if(env.AYC_SHIPPING_FEE_KURUS===undefined) return json({error:"Kargo ücreti ayarı tamamlanmadan ödeme başlatılamaz."},503);
+  let body;try{body=await request.json();}catch{return json({error:"Geçersiz istek."},400);}
+  try{
+    const totals=buildTotals(body.items);
+    const shippingKurus=Number(env.AYC_SHIPPING_FEE_KURUS);
+    if(!Number.isInteger(shippingKurus)||shippingKurus<0) return json({error:"Kargo ücreti yapılandırması hatalı."},503);
+    const buyerName=parseBuyerName(body.name),email=clean(body.email,120),phone=clean(body.phone,20);
+    const city=clean(body.city,60),address=clean(body.address,500),identity=clean(body.identityNumber,11);
+    if(!buyerName||!/^\S+@\S+\.\S+$/.test(email)||phone.replace(/\D/g,"").length<10||!city||address.length<10||!/^\d{11}$/.test(identity)) return json({error:"Ad soyad, geçerli e-posta, telefon, 11 haneli T.C. kimlik numarası, il ve açık adres zorunludur."},400);
+    const shipping=shippingKurus/100,paid=totals.total+shipping;
+    if(paid<=0) return json({error:"Ödeme tutarı geçersiz."},400);
+    const orderId=crypto.randomUUID(),origin=new URL(request.url).origin;
+    const addressObj={address,contactName:clean(body.name,100),city,country:"Turkey",zipCode:clean(body.zipCode,10)||"00000"};
+    const iyziBody={
+      locale:"tr",conversationId:orderId,price:money(totals.subtotal),paidPrice:money(paid),
+      currency:"TRY",basketId:orderId,paymentGroup:"PRODUCT",
+      callbackUrl:origin+"/api/payment/callback",
+      buyer:{id:orderId,name:buyerName.name,surname:buyerName.surname,identityNumber:identity,email,gsmNumber:phone,registrationAddress:address,city,country:"Turkey",zipCode:addressObj.zipCode,ip:request.headers.get("CF-Connecting-IP")||"127.0.0.1"},
+      shippingAddress:addressObj,billingAddress:addressObj,
+      basketItems:totals.lines.map((x,i)=>({id:"AYC"+String(i+1),name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money(x.qty*x.price*(1-(totals.discount/totals.subtotal)))}))
+    };
+    if(shipping>0) iyziBody.basketItems.push({id:"KARGO",name:"Kargo",category1:"Teslimat",itemType:"VIRTUAL",price:money(shipping)});
+    await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(orderId,"pending",clean(body.name,100),email,phone,city,address,JSON.stringify(totals.lines),totals.subtotal,totals.discount,shipping,paid,new Date().toISOString()).run();
+    const result=await iyziRequest(env,API_PATH_INIT,iyziBody);
+    if(!result.paymentPageUrl&&!result.checkoutFormContent) throw new Error("iyzico ödeme sayfası adresi döndürmedi.");
+    await env.DB.prepare("UPDATE orders SET iyzico_token=? WHERE id=?").bind(result.token,orderId).run();
+    return json({paymentPageUrl:result.paymentPageUrl||null,checkoutFormContent:result.checkoutFormContent||null,orderId});
+  }catch(e){console.error("AYC payment init:",e?.message||e);return json({error:e?.message||"Ödeme başlatılamadı."},400);}
+}
+export async function paymentCallback(request,env){
+  if(request.method!=="POST") return html("Ödeme sonucu","Ödeme sağlayıcısından sonuç bekleniyor.");
+  if(!env.DB) return html("İşlem beklemede","Sipariş kaydı şu anda kontrol edilemiyor. Lütfen AYC 3D ile iletişime geçin.");
+  try{
+    const form=await request.formData(),token=clean(form.get("token"),200);
+    if(!token) return html("Ödeme doğrulanamadı","Ödeme belirteci alınamadı. Lütfen ekibimizle iletişime geçin.");
+    const order=await env.DB.prepare("SELECT id,total FROM orders WHERE iyzico_token=?").bind(token).first();
+    if(!order) return html("Sipariş bulunamadı","Ödeme kaydı eşleştirilemedi. Lütfen ekibimizle iletişime geçin.");
+    const result=await iyziRequest(env,API_PATH_RETRIEVE,{locale:"tr",conversationId:order.id,token});
+    const paid=Math.round(Number(result.paidPrice)*100);
+    const expected=Math.round(Number(order.total)*100);
+    if(result.paymentStatus==="SUCCESS"&&result.status==="success"&&result.fraudStatus===1&&paid===expected){
+      await env.DB.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(String(result.paymentId||""),new Date().toISOString(),order.id).run();
+      return html("Ödeme başarılı","Ödemeniz doğrulandı. Sipariş numaranız: "+order.id+". Sipariş ayrıntıları için AYC 3D ekibi sizinle iletişime geçecektir.");
+    }
+    await env.DB.prepare("UPDATE orders SET status='payment_review' WHERE id=?").bind(order.id).run();
+    return html("Ödeme kontrol ediliyor","İşleminiz henüz kesin onay almadı. Lütfen tekrar ödeme yapmayın; AYC 3D ekibi kontrol edecektir.");
+  }catch(e){console.error("AYC payment callback:",e?.message||e);return html("Ödeme sonucu beklemede","Ödeme sağlayıcısından sonuç alınamadı. Lütfen tekrar ödeme yapmadan önce AYC 3D ile iletişime geçin.");}
+}
+export async function paymentWebhook(request,env){
+  if(request.method!=="POST"||!env.DB||!env.IYZICO_SECRET_KEY) return new Response("no", {status:400});
+  try{
+    const p=await request.json(),header=request.headers.get("X-IYZ-SIGNATURE-V3")||"";
+    const token=clean(p.token,200),orderId=clean(p.paymentConversationId,100);
+    const raw=env.IYZICO_SECRET_KEY+clean(p.iyziEventType,100)+clean(p.iyziPaymentId,100)+token+orderId+clean(p.status,40);
+    const expected=await hmacHex(env.IYZICO_SECRET_KEY,raw);
+    if(!header||header!==expected) return new Response("invalid signature",{status:401});
+    if(token){
+      const order=await env.DB.prepare("SELECT id,total FROM orders WHERE iyzico_token=?").bind(token).first();
+      if(order){
+        const result=await iyziRequest(env,API_PATH_RETRIEVE,{locale:"tr",conversationId:order.id,token});
+        if(result.paymentStatus==="SUCCESS"&&result.fraudStatus===1&&Math.round(Number(result.paidPrice)*100)===Math.round(Number(order.total)*100)){
+          await env.DB.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(String(result.paymentId||""),new Date().toISOString(),order.id).run();
+        }
+      }
+    }
+    return new Response("OK",{status:200});
+  }catch(e){console.error("AYC payment webhook:",e?.message||e);return new Response("retry",{status:500});}
+}
