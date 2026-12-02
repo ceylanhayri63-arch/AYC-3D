@@ -17,6 +17,21 @@
     });
   }
 
+
+  // Floating WhatsApp shortcut: uses the public business number in config.js.
+  const config = window.AYC3D_CONFIG || {};
+  const phone = String(config.whatsappNumber || "").replace(/\\D/g, "");
+  if (phone && !document.querySelector(".whatsapp-float")) {
+    const link = document.createElement("a");
+    link.className = "whatsapp-float";
+    link.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("Merhaba AYC 3D Teknoloji, ürünleriniz hakkında bilgi almak istiyorum.");
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", "WhatsApp üzerinden AYC 3D Teknoloji ile iletişime geç");
+    link.innerHTML = '<span class="whatsapp-icon" aria-hidden="true">✆</span><span class="whatsapp-label">WhatsApp ile ulaşın</span>';
+    document.body.appendChild(link);
+  }
+
   const year = document.querySelector("#year");
   if (year) year.textContent = new Date().getFullYear();
 
