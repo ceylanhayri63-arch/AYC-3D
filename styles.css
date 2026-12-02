@@ -187,3 +187,13 @@ body{background:#fff;color:#17212d}
 .art-tone-5{background:linear-gradient(145deg,#f1f4f7,#e1e8ef)}
 .quote-price{color:#0783c3!important}
 .catalog-quote{width:100%;margin-top:9px}
+
+/* Catalogue-first layout and visible category navigation */
+.category-section{padding:34px 0 72px}
+.category-chips{display:flex;flex-wrap:wrap;gap:10px}
+.category-chip{border:1px solid #d5e0e9;background:#fff;color:#26394a;padding:10px 15px;font-size:11px;font-weight:800;cursor:pointer;border-radius:999px}
+.category-chip:hover,.category-chip.is-active{background:#078bd3;border-color:#078bd3;color:#fff}
+.order-builder-section{padding-top:20px}
+.order-builder-section .section-heading{margin-bottom:22px}
+.nav-cart-link{white-space:nowrap}
+@media(max-width:700px){.category-section{padding:20px 0 52px}.category-chips{gap:8px}.category-chip{padding:9px 12px;font-size:10px}}
