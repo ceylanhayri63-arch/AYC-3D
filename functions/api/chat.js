@@ -46,18 +46,41 @@ export async function onRequestPost(context) {
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-      max_completion_tokens: 450,
-      temperature: 0.35
+      max_completion_tokens: 700,
+      temperature: 0.35,
+      chat_template_kwargs: { enable_thinking: false }
     });
-    const rawReply = typeof result?.response === "string"
-      ? result.response
-      : result?.choices?.[0]?.message?.content;
-    const reply = typeof rawReply === "string" ? rawReply.trim() : "";
-    if (!reply) throw new Error("Empty model response");
+
+    const candidate = result?.response
+      ?? result?.choices?.[0]?.message?.content
+      ?? result?.output_text
+      ?? result?.result?.response
+      ?? result?.result?.choices?.[0]?.message?.content;
+    const reply = typeof candidate === "string"
+      ? candidate.trim()
+      : Array.isArray(candidate)
+        ? candidate.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+        : "";
+
+    if (!reply) {
+      console.error("AYC chat: model returned no text", {
+        resultType: typeof result,
+        resultKeys: result && typeof result === "object" ? Object.keys(result) : []
+      });
+      throw new Error("Model returned an empty response");
+    }
+
     return Response.json({ reply }, {
       headers: { "Cache-Control": "no-store" }
     });
   } catch (error) {
-    return Response.json({ error: "Asistan şu anda yoğun. Lütfen biraz sonra tekrar deneyin veya WhatsApp'tan ekibimize ulaşın." }, { status: 503 });
+    // Keep provider details in Worker logs; never expose internal errors to visitors.
+    console.error("AYC chat inference failed:", error?.message || String(error));
+    return Response.json({
+      error: "Yanıt servisine şu anda ulaşılamıyor. Lütfen tekrar deneyin veya WhatsApp'tan ekibimize ulaşın."
+    }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" }
+    });
   }
 }
