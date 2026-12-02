@@ -71,6 +71,22 @@
     messages.scrollTop = messages.scrollHeight;
     return bubble;
   }
+
+  function addWhatsAppAction(container) {
+    if (!phone || container.querySelector(".ayc-chat-inline-whatsapp")) return;
+    const link = document.createElement("a");
+    link.className = "ayc-chat-inline-whatsapp";
+    link.href = whatsapp.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "WhatsApp'tan şimdi iletişime geç ↗";
+    container.appendChild(link);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function wantsWhatsApp(text) {
+    return /whats\s*app|whatsapp|wp('|’)?den|whatsapptan|iletişime geçmek istiyorum|ekiple görüşmek istiyorum/i.test(text);
+  }
   async function send(text) {
     const clean = String(text || "").trim();
     if (!clean || busy) return;
@@ -79,6 +95,13 @@
     addMessage(clean, "user");
     history.push({ role: "user", content: clean });
     updateWhatsAppLink();
+    if (wantsWhatsApp(clean)) {
+      const handoff = addMessage("Elbette efendim. AYC 3D ekibine doğrudan WhatsApp üzerinden ulaşabilirsiniz. Görüşme özetinizi de mesajınıza ekledim.", "assistant");
+      addWhatsAppAction(handoff);
+      history.push({ role: "assistant", content: "Müşteriyi doğrudan WhatsApp bağlantısına yönlendirdim." });
+      updateWhatsAppLink();
+      return;
+    }
     const waiting = addMessage("Yanıt hazırlanıyor…", "assistant waiting");
     input.disabled = true;
     form.querySelector("button").disabled = true;
@@ -95,6 +118,7 @@
       waiting.textContent = answer;
       waiting.classList.remove("waiting");
       history.push({ role: "assistant", content: answer });
+      if (wantsWhatsApp(answer)) addWhatsAppAction(waiting);
       updateWhatsAppLink();
     } catch (error) {
       waiting.textContent = error.message === "Failed to fetch"
