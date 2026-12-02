@@ -40,11 +40,26 @@ The temporary `workers.dev` address is not a substitute for a registered busines
 
 ## AI customer assistant setup
 
-The chat interface and AYC-specific assistant prompt are included in the repository. The server endpoint uses Cloudflare Workers AI through an `AI` binding and the `@cf/meta/llama-3.1-8b-instruct` model.
+The chat interface and AYC-specific assistant prompt are included in the repository. The Worker entry point in `worker.js` routes `POST /api/chat` to `functions/api/chat.js` and serves the static site through the `ASSETS` binding. The model is `@cf/meta/llama-3.2-3b-instruct`; confirm model availability and pricing in Cloudflare's current catalog before changing it.
 
-Important: adding these source files to GitHub does not, by itself, activate AI on the existing `workers.dev` deployment. The host must deploy the `functions/api/chat.js` file as a Cloudflare Pages Function (or the same handler must be wired into the existing Worker router), and the deployed runtime must have a Workers AI binding named `AI`. Cloudflare documents the binding setup here: https://developers.cloudflare.com/workers-ai/configuration/bindings/
+### Existing Worker deployment
 
-Workers AI currently documents a free allocation of 10,000 Neurons per day; model usage and availability vary, and requests stop when free limits are exceeded. Check current usage and pricing before scaling: https://developers.cloudflare.com/workers-ai/platform/pricing/
+The `wrangler.jsonc` file targets the existing Worker name `ayc3dteknoloji`, configures static assets from the repository root, excludes server source/configuration from public assets via `.assetsignore`, and declares the Workers AI binding named `AI`.
+
+To deploy from a trusted local checkout after authenticating Wrangler with the correct Cloudflare account:
+
+```bash
+npx wrangler deploy
+```
+
+This command publishes a new Worker version and static assets. Do not run it against a different Worker name or Cloudflare account. A GitHub commit alone does not deploy the Worker. After deployment, test the home page and send a test POST to `/api/chat`; confirm the AI binding is enabled in the deployed Worker.
+
+Cloudflare's documentation:
+- Workers Static Assets and Worker routing: https://developers.cloudflare.com/workers/static-assets/
+- Workers AI bindings: https://developers.cloudflare.com/workers-ai/configuration/bindings/
+- Workers AI model catalog: https://developers.cloudflare.com/workers-ai/models/
+
+Workers AI usage and pricing can change. Check the current pricing page and account usage before scaling: https://developers.cloudflare.com/workers-ai/platform/pricing/
 
 Before public launch, configure Cloudflare rate limiting for `POST /api/chat`, test the endpoint, and monitor AI usage. The chat is an assistant, not an order-confirmation or payment system. It only uses the business facts explicitly listed in its prompt and must refer unknown stock, delivery, shipping, or terms questions to a human.
 
