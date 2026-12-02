@@ -164,11 +164,12 @@
 <label>Ad soyad / Firma<input id="checkout-name" maxlength="100" autocomplete="name" placeholder="Adınız veya firma adınız"></label>
 <label>Telefon<input id="checkout-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="05xx xxx xx xx"></label>
 <label>E-posta (isteğe bağlı)<input id="checkout-email" type="email" maxlength="120" autocomplete="email" placeholder="ornek@eposta.com"></label>
-<label>İl / İlçe<input id="checkout-location" maxlength="100" autocomplete="address-level2" placeholder="Örn. Adana / Seyhan"></label>
-</div><label class="order-preference">Teslimat / sipariş notu (isteğe bağlı)<input id="checkout-note" maxlength="300" placeholder="Adres veya özel not..."></label></div>
+<label>İl<input id="checkout-location" maxlength="60" autocomplete="address-level1" placeholder="Örn. Adana" required></label>
+<label>T.C. kimlik numarası<input id="checkout-identity" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli numara" required></label>
+</div><label class="order-preference">Açık teslimat adresi<input id="checkout-address" maxlength="500" autocomplete="street-address" placeholder="Mahalle, cadde, sokak, bina ve daire no" required></label><label class="order-preference">Teslimat / sipariş notu (isteğe bağlı)<input id="checkout-note" maxlength="300" placeholder="Özel not..."></label><p class="order-note">Ödeme sağlayıcısının zorunlu alıcı ve teslimat bilgileri. Bilgiler ödeme işlemi için kullanılır.</p></div>
 
           <div class="order-summary"><span>Toplam ürün <b id="order-count">0 adet</b></span><span>Ara toplam <b id="order-subtotal">0 TL</b></span><span>İndirim <b id="order-discount">Yok</b></span><span>Ödenecek toplam <b id="order-total">0 TL</b></span></div><p class="order-note" id="order-discount-note" role="status">10 adet ve altında indirim uygulanmaz.</p>
-          <button class="button button-primary" id="order-whatsapp" type="button" disabled>WhatsApp'tan teklif iste ↗</button>
+          <button class="button button-primary" id="order-pay" type="button" disabled>Kartla güvenli ödeme ↗</button><button class="button button-ghost" id="order-whatsapp" type="button" disabled>WhatsApp'tan teklif iste ↗</button>
           <p id="order-status" class="order-note" role="status">Sepet boş. Önce ürün ekle.</p>
           <p class="order-note">Tutar ürünlerin mevcut birim fiyatları üzerinden otomatik hesaplanır. 11–50 adet arasında farklı ürünler birlikte sayılır ve %10 indirim uygulanır. 50 adetten fazla siparişlerde otomatik indirim yoktur; özel indirim talebinizi görüşebiliriz.</p>
         </div>
