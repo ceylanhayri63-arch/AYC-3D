@@ -5,3 +5,15 @@
 .whatsapp-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#25d366;color:#062312;font-size:18px;line-height:1}
 @media(max-width:700px){.whatsapp-float{right:14px;bottom:14px;padding:10px 13px;font-size:10px}.whatsapp-icon{width:25px;height:25px}}
 @media(prefers-reduced-motion:reduce){.whatsapp-float{transition:none}}
+
+/* Four current product categories */
+.product-grid-four{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.product-grid-four .product-art{height:190px}
+.product-grid-four .product-info{padding:21px 18px 23px}
+.product-grid-four .product-info h3{font-size:17px}
+.product-grid-four .product-info p{min-height:78px}
+.art-octopus{background:radial-gradient(ellipse at 50% 55%,rgba(0,168,255,.2),transparent 65%),#0b111b}
+.octopus-word{font-size:26px;font-weight:800;letter-spacing:-1px;color:#eaf6ff;transform:rotate(-8deg)}
+.octopus-word span{color:var(--blue)}
+@media(max-width:1000px){.product-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.product-grid-four{grid-template-columns:1fr}.product-grid-four .product-art{height:220px}.product-grid-four .product-info p{min-height:0}}
