@@ -25,6 +25,8 @@ export async function onRequestPost(context) {
   if (!env.AI || typeof env.AI.run !== "function") {
     return Response.json({ error: "AI hizmeti henüz etkinleştirilmedi. Lütfen WhatsApp üzerinden ekibimize ulaşın." }, { status: 503 });
   }
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 16000) return Response.json({ error: "Mesaj çok uzun." }, { status: 413 });
   let body;
   try { body = await request.json(); } catch {
     return Response.json({ error: "Geçersiz mesaj biçimi." }, { status: 400 });
