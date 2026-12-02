@@ -64,7 +64,7 @@ export async function createPayment(request,env){
     const orderId=crypto.randomUUID(),origin=new URL(request.url).origin;
     const addressObj={address,contactName:clean(body.name,100),city,country:"Turkey",zipCode:clean(body.zipCode,10)||"00000"};
     const iyziBody={
-      locale:"tr",conversationId:orderId,price:money(totals.subtotal),paidPrice:money(paid),
+      locale:"tr",conversationId:orderId,price:money(paid),paidPrice:money(paid),
       currency:"TRY",basketId:orderId,paymentGroup:"PRODUCT",
       callbackUrl:origin+"/api/payment/callback",
       buyer:{id:orderId,name:buyerName.name,surname:buyerName.surname,identityNumber:identity,email,gsmNumber:phone,registrationAddress:address,city,country:"Turkey",zipCode:addressObj.zipCode,ip:request.headers.get("CF-Connecting-IP")||"127.0.0.1"},
