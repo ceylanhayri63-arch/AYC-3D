@@ -5,6 +5,6 @@
  * Keep this file free of passwords, API keys and private credentials.
  */
 window.AYC3D_CONFIG = {
-  whatsappNumber: "",
+  whatsappNumber: "905395650451",
   businessName: "AYC 3D Teknoloji"
 };
