@@ -46,8 +46,11 @@
   }
   document.querySelectorAll(".add-to-cart").forEach(button=>button.addEventListener("click",()=>{
     const name=button.dataset.product,price=Number(button.dataset.price),existing=cart.get(name);
-    if(!name||!Number.isFinite(price)||price<=0)return;
-    if(existing)existing.qty++;else cart.set(name,{price,qty:1});
+    const qtyInput=button.parentElement.querySelector(".product-quantity");
+    const requestedQty=Math.floor(Number(qtyInput?.value||1));
+    if(!name||!Number.isFinite(price)||price<=0||!Number.isFinite(requestedQty)||requestedQty<1){if(qtyInput){qtyInput.setCustomValidity("Lütfen 1 veya daha büyük bir adet girin.");qtyInput.reportValidity();}return;}
+    if(qtyInput)qtyInput.setCustomValidity("");
+    if(existing)existing.qty+=requestedQty;else cart.set(name,{price,qty:requestedQty});
     renderCart();
     const old=button.textContent;button.textContent="Eklendi ✓";button.setAttribute("aria-label",name+" sepete eklendi");
     window.setTimeout(()=>{button.textContent=old;button.removeAttribute("aria-label");},1100);
