@@ -151,3 +151,7 @@ body{background:#fff;color:#17212d}
 .ayc-chat-foot{color:#718194}
 .ayc-chat-whatsapp{border-top-color:#e2eaf0;color:#087fbe}
 @media(max-width:850px){.nav{background:#fff;border:1px solid #e2e8ee;box-shadow:0 12px 25px rgba(20,45,70,.08)}.nav>a{color:#26384a}}
+
+/* Visible cart shortcut in the main navigation */
+.nav .nav-cart-link{display:inline-flex;align-items:center;gap:7px;color:#087fbe;font-weight:800}
+.nav-cart-link span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#078bd3;color:#fff;font-size:10px}
