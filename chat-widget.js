@@ -51,9 +51,9 @@
       .filter((item) => item.role === "user" || item.role === "assistant")
       .slice(-8)
       .map((item) => (item.role === "user" ? "Müşteri" : "AYC Asistan") + ": " + item.content)
-      .join("\\n");
+      .join("\n");
     const message = conversation
-      ? "Merhaba AYC 3D, web sitenizdeki asistanla görüştüm. Sipariş talebim ve görüşme özeti:\\n\\n" + conversation + "\\n\\nLütfen fiyat ve sipariş teyidi konusunda yardımcı olur musunuz?"
+      ? "Merhaba AYC 3D, web sitenizdeki asistanla görüştüm. Sipariş talebim ve görüşme özeti:\n\n" + conversation + "\n\nLütfen fiyat ve sipariş teyidi konusunda yardımcı olur musunuz?"
       : defaultWhatsappText;
     whatsapp.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
   }
