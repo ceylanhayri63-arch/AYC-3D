@@ -197,3 +197,9 @@ body{background:#fff;color:#17212d}
 .order-builder-section .section-heading{margin-bottom:22px}
 .nav-cart-link{white-space:nowrap}
 @media(max-width:700px){.category-section{padding:20px 0 52px}.category-chips{gap:8px}.category-chip{padding:9px 12px;font-size:10px}}
+
+/* Always-visible cart shortcut */
+.cart-float{position:fixed;z-index:20;left:18px;bottom:18px;display:block;padding:12px 17px;background:#172b3c;color:#fff;border:1px solid #9eb2c4;font-size:12px;font-weight:800;box-shadow:0 8px 28px rgba(0,0,0,.18);border-radius:999px}
+.cart-float.has-items{background:#078bd3;border-color:#078bd3;color:#fff}
+.cart-float:hover{transform:translateY(-2px)}
+@media(max-width:700px){.cart-float{left:12px;bottom:12px;padding:11px 14px;font-size:11px;max-width:calc(100vw - 24px)}}
