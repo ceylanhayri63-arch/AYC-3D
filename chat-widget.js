@@ -29,7 +29,7 @@
         <button type="submit" aria-label="Mesajı gönder">➤</button>
       </form>
       <div class="ayc-chat-foot">Yapay zekâ yanıtları hata içerebilir. Kesin fiyat ve sipariş teyidi için ekibimizle görüşün.</div>
-      <a class="ayc-chat-whatsapp" href="${phone ? "https://wa.me/" + phone + "?text=" + encodeURIComponent("Merhaba AYC 3D, asistan üzerinden ulaşıyorum. Ürünleriniz hakkında bilgi almak istiyorum.") : "#iletisim"}" target="_blank" rel="noopener noreferrer">İnsan desteği / WhatsApp ↗</a>
+      <a class="ayc-chat-whatsapp" href="${phone ? "https://wa.me/" + phone + "?text=" + encodeURIComponent("Merhaba AYC 3D, asistan üzerinden ulaşıyorum. Ürünleriniz hakkında bilgi almak istiyorum.") : "#iletisim"}" target="_blank" rel="noopener noreferrer">Sipariş için WhatsApp\u2019a geç ↗</a>
     </div>`;
   document.body.appendChild(root);
 
@@ -41,7 +41,22 @@
   const messages = root.querySelector(".ayc-chat-messages");
   const suggestions = root.querySelector(".ayc-chat-suggestions");
   const history = [];
+  const whatsapp = root.querySelector(".ayc-chat-whatsapp");
+  const defaultWhatsappText = "Merhaba AYC 3D, ürünleriniz hakkında bilgi almak istiyorum.";
   let busy = false;
+
+  function updateWhatsAppLink() {
+    if (!phone) return;
+    const conversation = history
+      .filter((item) => item.role === "user" || item.role === "assistant")
+      .slice(-8)
+      .map((item) => (item.role === "user" ? "Müşteri" : "AYC Asistan") + ": " + item.content)
+      .join("\\n");
+    const message = conversation
+      ? "Merhaba AYC 3D, web sitenizdeki asistanla görüştüm. Sipariş talebim ve görüşme özeti:\\n\\n" + conversation + "\\n\\nLütfen fiyat ve sipariş teyidi konusunda yardımcı olur musunuz?"
+      : defaultWhatsappText;
+    whatsapp.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+  }
 
   function toggle(open) {
     panel.hidden = !open;
@@ -63,6 +78,7 @@
     suggestions.hidden = true;
     addMessage(clean, "user");
     history.push({ role: "user", content: clean });
+    updateWhatsAppLink();
     const waiting = addMessage("Yanıt hazırlanıyor…", "assistant waiting");
     input.disabled = true;
     form.querySelector("button").disabled = true;
@@ -79,13 +95,13 @@
       waiting.textContent = answer;
       waiting.classList.remove("waiting");
       history.push({ role: "assistant", content: answer });
+      updateWhatsAppLink();
     } catch (error) {
       waiting.textContent = error.message === "Failed to fetch"
         ? "Bağlantı kurulamadı. Dilerseniz WhatsApp üzerinden ekibimize ulaşabilirsiniz."
         : error.message;
       waiting.classList.remove("waiting");
-      const wa = root.querySelector(".ayc-chat-whatsapp");
-      wa.classList.add("attention");
+      whatsapp.classList.add("attention");
     } finally {
       busy = false;
       input.disabled = false;
@@ -94,6 +110,7 @@
     }
   }
 
+  updateWhatsAppLink();
   launch.addEventListener("click", () => toggle(panel.hidden));
   close.addEventListener("click", () => toggle(false));
   form.addEventListener("submit", (event) => {
