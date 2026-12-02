@@ -20,7 +20,7 @@
 
   // Floating WhatsApp shortcut: uses the public business number in config.js.
   const config = window.AYC3D_CONFIG || {};
-  const phone = String(config.whatsappNumber || "").replace(/\\D/g, "");
+  const phone = String(config.whatsappNumber || "").replace(/\D/g, "");
   if (phone && !document.querySelector(".whatsapp-float")) {
     const link = document.createElement("a");
     link.className = "whatsapp-float";
