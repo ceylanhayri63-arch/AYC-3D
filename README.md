@@ -40,7 +40,7 @@ The temporary `workers.dev` address is not a substitute for a registered busines
 
 ## AI customer assistant setup
 
-The chat interface and AYC-specific assistant prompt are included in the repository. The Worker entry point in `worker.js` routes `POST /api/chat` to `functions/api/chat.js` and serves the static site through the `ASSETS` binding. The model is `@cf/meta/llama-3.2-3b-instruct`; confirm model availability and pricing in Cloudflare's current catalog before changing it.
+The chat interface and AYC-specific assistant prompt are included in the repository. The Worker entry point in `worker.js` routes `POST /api/chat` to `functions/api/chat.js` and serves the static site through the `ASSETS` binding. The model is `@cf/zai-org/glm-4.7-flash`; confirm model availability and pricing in Cloudflare's current catalog before changing it.
 
 ### Existing Worker deployment
 
