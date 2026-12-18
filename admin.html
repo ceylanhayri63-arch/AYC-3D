@@ -8,7 +8,7 @@
 <section class="admin-card"><h2>Siparişler</h2><div class="admin-scroll"><table class="admin-table"><thead><tr><th>Sipariş</th><th>Müşteri</th><th>Ürünler</th><th>Tutar</th><th>Durum</th><th>Güncelle</th></tr></thead><tbody id="admin-orders"></tbody></table></div></section></section></main>
 <script>
 (()=>{const $=s=>document.querySelector(s),status=$("#admin-status");let token=sessionStorage.getItem("ayc_admin_token")||"";
-const money=n=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(Number(n||0)/100);
+const money=n=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(Number(n||0));
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...options.headers}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"İstek başarısız.");return d;}
 function cell(value){const td=document.createElement("td");td.textContent=value;return td;}
 async function load(){const [s,p,o]=await Promise.all([api("/api/admin/summary"),api("/api/admin/products"),api("/api/admin/orders")]);$("#sum-orders").textContent=s.orders;$("#sum-products").textContent=s.products;$("#sum-paid").textContent=s.paidOrders;$("#sum-revenue").textContent=money(s.revenueKurus);$("#admin-app").hidden=false;
