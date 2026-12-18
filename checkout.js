@@ -2,8 +2,13 @@
   const pay = document.getElementById("order-pay");
   const status = document.getElementById("order-status");
   if (!pay) return;
-  pay.disabled = false;
-  pay.textContent = "Kartla güvenli ödeme";
+  pay.disabled = true;
+  pay.textContent = "Ödeme bağlantısı hazırlanıyor";
+  fetch("/api/payment/status").then(r => r.json()).then(s => {
+    pay.disabled = !s.ready;
+    pay.textContent = s.ready ? "Kartla güvenli ödeme" : "Kartla ödeme yakında";
+    if (!s.ready && status) status.textContent = s.message;
+  }).catch(() => { if (status) status.textContent = "Ödeme altyapısı henüz hazır değil."; });
   pay.addEventListener("click", async () => {
     let cart = [];
     try { cart = JSON.parse(localStorage.getItem("ayc3d_cart_v1") || "[]"); } catch {}
