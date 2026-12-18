@@ -1,3 +1,17 @@
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL,
+  price_kurus INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  stock INTEGER NOT NULL DEFAULT 0,
+  track_stock INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_products_active_order ON products(active,sort_order);
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   status TEXT NOT NULL,
@@ -16,4 +30,4 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT NOT NULL,
   paid_at TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status,created_at);
