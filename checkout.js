@@ -1,0 +1,39 @@
+(() => {
+  const pay = document.getElementById("order-pay");
+  const status = document.getElementById("order-status");
+  if (!pay) return;
+  pay.disabled = false;
+  pay.textContent = "Kartla güvenli ödeme";
+  pay.addEventListener("click", async () => {
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem("ayc3d_cart_v1") || "[]"); } catch {}
+    const items = cart.map(([name, item]) => ({name, qty:Number(item.qty)}));
+    const name = document.getElementById("checkout-name")?.value.trim() || "";
+    const phone = document.getElementById("checkout-phone")?.value.trim() || "";
+    const email = document.getElementById("checkout-email")?.value.trim() || "";
+    const city = document.getElementById("checkout-location")?.value.trim() || "";
+    const address = document.getElementById("checkout-address")?.value.trim() || "";
+    const identityNumber = document.getElementById("checkout-identity")?.value.replace(/[^0-9]/g, "") || "";
+    if (!items.length || !name || !phone || !email || !city || address.length < 10 || identityNumber.length !== 11) {
+      if (status) status.textContent = "Sepet, ad soyad, telefon, e-posta, il, açık adres ve 11 haneli kimlik numarası gereklidir.";
+      return;
+    }
+    pay.disabled = true;
+    pay.textContent = "Ödeme hazırlanıyor…";
+    try {
+      const result = await fetch("/api/payment/create", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({items,name,phone,email,city,address,identityNumber})
+      });
+      const data = await result.json();
+      if (!result.ok) throw new Error(data.error || "Ödeme başlatılamadı.");
+      if (!data.paymentPageUrl) throw new Error("Ödeme sayfası bağlantısı alınamadı.");
+      location.href = data.paymentPageUrl;
+    } catch (error) {
+      if (status) status.textContent = error.message;
+      pay.disabled = false;
+      pay.textContent = "Kartla güvenli ödeme";
+    }
+  });
+})();
