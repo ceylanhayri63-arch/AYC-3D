@@ -56,7 +56,7 @@ export async function orderStatus(request,env){
  if(request.method!=="GET")return reply({error:"Yalnızca GET."},405);
  if(!env.DB)return reply({error:"Sipariş sistemi henüz etkin değil."},503);
  const url=new URL(request.url),id=str(url.searchParams.get("order"),80),email=str(url.searchParams.get("email"),120).toLowerCase();
- if(!/^[0-9a-f-]{36}$/i.test(id)||!/^\\S+@\\S+\\.\\S+$/.test(email))return reply({error:"Sipariş numarası veya e-posta geçersiz."},400);
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!/^\S+@\S+\.\S+$/.test(email))return reply({error:"Sipariş numarası veya e-posta geçersiz."},400);
  const row=await env.DB.prepare("SELECT id,status,customer_email,items_json,total,created_at,paid_at FROM orders WHERE id=? AND lower(customer_email)=?").bind(id,email).first();
  if(!row)return reply({error:"Bu bilgilerle eşleşen sipariş bulunamadı."},404);
  return reply({order:{id:row.id,status:row.status,items:JSON.parse(row.items_json||"[]"),total:row.total,createdAt:row.created_at,paidAt:row.paid_at}});
