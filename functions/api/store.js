@@ -1,0 +1,53 @@
+const headers={"Cache-Control":"no-store"};
+const reply=(data,status=200)=>Response.json(data,{status,headers});
+const str=(v,n=200)=>String(v??"").trim().slice(0,n);
+async function requireAdmin(request,env){
+ const token=env.ADMIN_TOKEN;
+ const auth=request.headers.get("Authorization")||"";
+ if(!token||!auth.startsWith("Bearer "))return false;
+ const supplied=auth.slice(7);
+ if(supplied.length!==token.length)return false;
+ const a=new TextEncoder().encode(supplied),b=new TextEncoder().encode(token);
+ let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
+}
+export async function products(request,env){
+ if(!env.DB)return reply({error:"Ürün veritabanı henüz bağlanmadı."},503);
+ const rows=await env.DB.prepare("SELECT id,name,slug,description,category,price_kurus,active,stock,track_stock,updated_at FROM products WHERE active=1 ORDER BY sort_order,id").all();
+ return reply({products:rows.results||[]});
+}
+export async function adminApi(request,env){
+ if(!env.DB)return reply({error:"D1 veritabanı bağlantısı yapılmamış."},503);
+ if(!await requireAdmin(request,env))return reply({error:"Yönetici girişi gerekli."},401);
+ const url=new URL(request.url),path=url.pathname;
+ if(request.method==="GET"&&path==="/api/admin/summary"){
+  const [orders,products,paid]=await Promise.all([
+   env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first(),
+   env.DB.prepare("SELECT COUNT(*) AS count FROM products").first(),
+   env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='paid'").first()
+  ]);
+  return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueKurus:paid?.revenue||0});
+ }
+ if(request.method==="GET"&&path==="/api/admin/orders"){
+  const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
+  return reply({orders:rows.results||[]});
+ }
+ if(request.method==="GET"&&path==="/api/admin/products"){
+  const rows=await env.DB.prepare("SELECT * FROM products ORDER BY sort_order,id").all();return reply({products:rows.results||[]});
+ }
+ if(request.method==="PATCH"&&path.startsWith("/api/admin/products/")){
+  let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
+  const id=str(path.split("/").pop(),80),name=str(b.name,120),description=str(b.description,1000),category=str(b.category,80);
+  const price=Number(b.priceKurus),stock=Number(b.stock),active=b.active===false?0:1,track=b.trackStock===false?0:1;
+  if(!id||!name||!category||!Number.isInteger(price)||price<0||!Number.isInteger(stock)||stock<0)return reply({error:"Ürün bilgileri geçersiz."},400);
+  await env.DB.prepare("UPDATE products SET name=?,description=?,category=?,price_kurus=?,stock=?,active=?,track_stock=?,updated_at=? WHERE id=?")
+   .bind(name,description,category,price,stock,active,track,new Date().toISOString(),id).run();
+  return reply({ok:true});
+ }
+ if(request.method==="POST"&&path==="/api/admin/orders/status"){
+  let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
+  const id=str(b.id,80),status=str(b.status,30);
+  if(!id||!["pending","paid","processing","shipped","delivered","cancelled","refunded","payment_review"].includes(status))return reply({error:"Sipariş durumu geçersiz."},400);
+  await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status,id).run();return reply({ok:true});
+ }
+ return reply({error:"Yönetim API adresi bulunamadı."},404);
+}
