@@ -104,7 +104,7 @@ export async function paymentWebhook(request,env){
   try{
     const p=await request.json(),header=request.headers.get("X-IYZ-SIGNATURE-V3")||"";
     const token=clean(p.token,200),orderId=clean(p.paymentConversationId,100);
-    const raw=env.IYZICO_SECRET_KEY+clean(p.iyziEventType,100)+clean(p.iyziPaymentId,100)+token+orderId+clean(p.status,40);
+    const raw=env.IYZICO_SECRET_KEY+clean(p.iyziEventType,100)+clean(p.iyziPaymentId,100)+orderId+clean(p.status,40);
     const expected=await hmacHex(env.IYZICO_SECRET_KEY,raw);
     if(!header||header!==expected) return new Response("invalid signature",{status:401});
     if(token){
