@@ -121,6 +121,8 @@ export async function paymentWebhook(request,env){
 }
 
 export async function paymentStatus(request,env){
-  const ready=!!(env.DB&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_SHIPPING_FEE_KURUS!==undefined);
-  return json({ready,provider:"iyzico",message:ready?"Ödeme bağlantısı yapılandırılmış.":"Ödeme için veritabanı, iyzico anahtarları ve kargo ücreti ayarı bekleniyor."});
+  let dbReady=false;
+  try{if(env.DB){await env.DB.prepare("SELECT id FROM products LIMIT 1").first();dbReady=true;}}catch(_){}
+  const ready=!!(dbReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_SHIPPING_FEE_KURUS!==undefined);
+  return json({ready,provider:"iyzico",message:ready?"Ödeme bağlantısı yapılandırılmış.":"Ödeme için D1 tabloları, iyzico anahtarları ve kargo ücreti ayarı bekleniyor."});
 }
