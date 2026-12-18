@@ -1,10 +1,5 @@
 const API_PATH_INIT = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
 const API_PATH_RETRIEVE = "/payment/iyzipos/checkoutform/auth/ecom/detail";
-const PRODUCT_PRICES = new Map([
-  ["Spinball", 65], ["Karışık anahtarlık", 35],
-  ["Çakmak kılıfı – çakmak dahil", 50], ["Dönen ahtapot", 65]
-]);
-
 const json = (data, status=200) => Response.json(data, {status, headers:{"Cache-Control":"no-store"}});
 const clean = (v, n=200) => String(v ?? "").trim().slice(0,n);
 const money = n => (Math.round(n*100)/100).toFixed(2);
@@ -34,15 +29,19 @@ function parseBuyerName(full){
   if(p.length<2) return null;
   return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
 }
-function buildTotals(items){
+async function buildTotals(db,items){
   if(!Array.isArray(items)||!items.length||items.length>30) throw new Error("Sepet bilgisi geçersiz.");
   let count=0,subtotal=0;
-  const lines=items.map(row=>{
-    const name=clean(row?.name,100),qty=Number(row?.qty),price=PRODUCT_PRICES.get(name);
-    if(price===undefined||!Number.isInteger(qty)||qty<1||qty>500) throw new Error("Sepette fiyatı henüz belirlenmemiş veya geçersiz ürün var. Lütfen teklif isteyin.");
-    count+=qty;subtotal+=price*qty;
-    return {name,qty,price};
-  });
+  const lines=[];
+  for(const row of items){
+    const name=clean(row?.name,100),qty=Number(row?.qty);
+    if(!name||!Number.isInteger(qty)||qty<1||qty>500) throw new Error("Ürün adedi geçersiz.");
+    const product=await db.prepare("SELECT id,name,price_kurus,active,stock,track_stock FROM products WHERE name=?").bind(name).first();
+    if(!product||!product.active||!Number.isInteger(product.price_kurus)||product.price_kurus<=0) throw new Error("Sepette fiyatı henüz belirlenmemiş veya satışa kapalı ürün var. Lütfen teklif isteyin.");
+    if(product.track_stock&&product.stock<qty) throw new Error("Yeterli stok bulunmuyor: "+name);
+    const price=product.price_kurus/100;
+    count+=qty;subtotal+=price*qty;lines.push({id:product.id,name,qty,price});
+  }
   if(count>500) throw new Error("Sipariş adedi çevrimiçi ödeme sınırını aşıyor; teklif isteyin.");
   const rate=count>10&&count<=50?0.10:0;
   return {count,subtotal,discount:subtotal*rate,total:subtotal*(1-rate),lines};
@@ -54,7 +53,7 @@ export async function createPayment(request,env){
   if(env.AYC_SHIPPING_FEE_KURUS===undefined) return json({error:"Kargo ücreti ayarı tamamlanmadan ödeme başlatılamaz."},503);
   let body;try{body=await request.json();}catch{return json({error:"Geçersiz istek."},400);}
   try{
-    const totals=buildTotals(body.items);
+    const totals=await buildTotals(env.DB,body.items);
     const shippingKurus=Number(env.AYC_SHIPPING_FEE_KURUS);
     if(!Number.isInteger(shippingKurus)||shippingKurus<0) return json({error:"Kargo ücreti yapılandırması hatalı."},503);
     const buyerName=parseBuyerName(body.name),email=clean(body.email,120),phone=clean(body.phone,20);
@@ -70,7 +69,7 @@ export async function createPayment(request,env){
       callbackUrl:origin+"/api/payment/callback",
       buyer:{id:orderId,name:buyerName.name,surname:buyerName.surname,identityNumber:identity,email,gsmNumber:phone,registrationAddress:address,city,country:"Turkey",zipCode:addressObj.zipCode,ip:request.headers.get("CF-Connecting-IP")||"127.0.0.1"},
       shippingAddress:addressObj,billingAddress:addressObj,
-      basketItems:totals.lines.map((x,i)=>({id:"AYC"+String(i+1),name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money(x.qty*x.price*(1-(totals.discount/totals.subtotal)))}))
+      basketItems:totals.lines.map((x)=>({id:x.id,name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money(x.qty*x.price*(1-(totals.discount/totals.subtotal)))}))
     };
     if(shipping>0) iyziBody.basketItems.push({id:"KARGO",name:"Kargo",category1:"Teslimat",itemType:"VIRTUAL",price:money(shipping)});
     await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
