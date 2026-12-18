@@ -16,12 +16,13 @@ async function hmacHex(key, message){
   return [...sig].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 async function iyziRequest(env,path,body){
-  const apiKey=env.IYZICO_API_KEY, secret=env.IYZICO_SECRET_KEY;
+  const apiKey=env.IYZICO_API_KEY,secret=env.IYZICO_SECRET_KEY;
   if(!apiKey||!secret) throw new Error("Ödeme sağlayıcısı anahtarları tanımlanmamış.");
   const rnd=String(Date.now())+crypto.randomUUID().replaceAll("-","");
   const payload=JSON.stringify(body);
   const signature=await hmacHex(secret,rnd+path+payload);
-  const authorization="IYZWSv2 "+b64(new TextEncoder().encode(rnd+":"+signature));
+  const authText="apiKey:"+apiKey+"&randomKey:"+rnd+"&signature:"+signature;
+  const authorization="IYZWSv2 "+b64(new TextEncoder().encode(authText));
   const base=env.IYZICO_BASE_URL||"https://sandbox-api.iyzipay.com";
   const res=await fetch(base+path,{method:"POST",headers:{"Authorization":authorization,"x-iyzi-rnd":rnd,"Content-Type":"application/json"},body:payload});
   const data=await res.json().catch(()=>({}));
