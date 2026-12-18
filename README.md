@@ -76,3 +76,18 @@ Before public launch, configure Cloudflare rate limiting for `POST /api/chat`, t
 ## Repository
 
 https://github.com/ceylanhayri63-arch/AYC-3D
+
+
+## E-commerce store and admin
+
+The repository now includes an initial D1-backed store layer:
+- `functions/api/store.js`: public product API and protected admin API.
+- `functions/api/payment.js`: iyzico Checkout Form initialize/retrieve and V3 webhook verification.
+- `schema.sql` and `seed.sql`: database schema and the current 26-product catalog.
+- `admin.html`: private management screen at `/admin.html`.
+- `checkout.js`: hosted checkout handoff; `catalog-live.js`: database price/stock sync.
+- `yasal-bilgilendirme.html`: legal information draft with fields that must be completed.
+
+**Not yet production-ready:** D1 has to be created and bound as `DB`; schema and seed scripts must be run; `ADMIN_TOKEN`, iyzico keys, and `AYC_SHIPPING_FEE_KURUS` must be configured as Worker secrets/variables. Payment remains unavailable until these are set. See [STORE_SETUP.md](STORE_SETUP.md).
+
+The iyzico BuyerCF schema marks `identityNumber` as required. The checkout form therefore asks the customer for it. Confirm the correct data-protection/legal basis and customer notice before production.
