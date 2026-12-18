@@ -1,10 +1,13 @@
 import { onRequestPost } from "./functions/api/chat.js";
 import { createPayment, paymentCallback, paymentWebhook } from "./functions/api/payment.js";
+import { products, adminApi } from "./functions/api/store.js";
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/products") return products(request, env);
+    if (url.pathname.startsWith("/api/admin/")) return adminApi(request, env);
     if (url.pathname === "/api/payment/create") return createPayment(request, env);
     if (url.pathname === "/api/payment/callback") return paymentCallback(request, env);
     if (url.pathname === "/api/payment/webhook") return paymentWebhook(request, env);
