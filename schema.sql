@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS orders (
   total REAL NOT NULL,
   iyzico_token TEXT UNIQUE,
   payment_id TEXT,
+  payment_items_json TEXT NOT NULL DEFAULT '[]',
+  refunds_json TEXT NOT NULL DEFAULT '[]',
+  refund_status TEXT NOT NULL DEFAULT 'none',
+  refunded_total REAL NOT NULL DEFAULT 0,
+  refunded_at TEXT,
   created_at TEXT NOT NULL,
   paid_at TEXT
 );
