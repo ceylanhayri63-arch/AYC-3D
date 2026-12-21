@@ -10,7 +10,7 @@
     const category=categoryFilter?.value||"all";let visible=0;
     document.querySelectorAll(".product-card").forEach(card=>{
       const haystack=(card.dataset.search||card.innerText||"").toLocaleLowerCase("tr-TR");
-      const show=(!query||haystack.includes(query))&&(category==="all"||card.dataset.category===category);
+      const show=card.dataset.active!=="0"&&(!query||haystack.includes(query))&&(category==="all"||card.dataset.category===category);
       card.hidden=!show;if(show)visible++;
     });
     if(resultCount)resultCount.textContent=visible+" ürün listeleniyor";
