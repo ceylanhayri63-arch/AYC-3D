@@ -78,7 +78,6 @@ Resmî belgeler:
 
 Bu ilk sürümde yönetim paneli ve API iskeleti oluşturuldu; aşağıdaki işler canlı kullanım öncesinde ayrıca tamamlanıp test edilmelidir:
 - D1 bağlantısı ve şema/seed çalıştırılması.
-- Ödeme başarılı olduğunda, stok takibi açılmış ürünlerde stok düşümünün tek seferlik/idempotent uygulanması.
 - Kargo firması API entegrasyonu, otomatik etiket ve takip numarası.
 - Müşteri hesabı, parola sıfırlama ve sipariş geçmişi.
 - Kupon/indirim kodu, e-posta/SMS bildirimleri.
