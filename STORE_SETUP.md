@@ -70,7 +70,7 @@ iyzico Merchant Panel'de webhook adresi `https://<site-domain>/api/payment/webho
 
 ## Veritabanı kurulumu
 
-İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql`, `migrations/0003_payment_refund_tracking.sql` ve `migrations/0004_shipping_tracking.sql` dosyaları çalıştırılmalıdır. Bu migration'lar sohbet hız sınırını, iyzico ödeme kırılımlarını/iade kayıtlarını ve kargo takip alanlarını ekler.
+İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql`, `migrations/0003_payment_refund_tracking.sql` ve `migrations/0004_shipping_tracking.sql` ve `migrations/0005_customer_accounts_and_store_settings.sql` dosyaları çalıştırılmalıdır. Bu migration'lar sohbet hız sınırını, iyzico ödeme kırılımlarını/iade kayıtlarını ve kargo takip alanlarını ekler.
 
 ## İş kuralları
 
@@ -92,7 +92,7 @@ iyzico Merchant Panel'de webhook adresi `https://<site-domain>/api/payment/webho
 - Fiyatı 0 olan ürün ödeme adımını engelleyip teklif kanalına yönlendiriyor mu?
 - 1–9 adet indirim almıyor mu?
 - 10–50 adet karışık ürün toplamında %10 indirim alıyor mu?
-- 51+ adette otomatik indirim olmuyor mu?
+- Yönetim panelinde indirim oranı ve adet aralığı değiştirildiğinde hem sepet hem ödeme API aynı ayarı kullanıyor mu?\n- Müşteri hesabı açma/giriş/çıkış ve yalnızca kendi hesabıyla ilişkilendirilmiş siparişleri görme test edildi mi?\n- 51+ adette otomatik indirim olmuyor mu?
 - Tarayıcıdan gönderilen sahte fiyat yerine sunucu fiyatı kullanılıyor mu?
 - Ödeme callback'i sorgulanmadan sipariş ödenmiş sayılmıyor mu?
 - Stok yetersizse ödeme başlatılmıyor mu?
@@ -102,7 +102,7 @@ iyzico Merchant Panel'de webhook adresi `https://<site-domain>/api/payment/webho
 Bu ilk sürümde yönetim paneli ve API iskeleti oluşturuldu; aşağıdaki işler canlı kullanım öncesinde ayrıca tamamlanıp test edilmelidir:
 - D1 bağlantısı ve şema/seed çalıştırılması.
 - Kargo firması API entegrasyonu, otomatik etiket ve takip numarası.
-- Müşteri hesabı, parola sıfırlama ve sipariş geçmişi.
+- E-posta doğrulama ve parola sıfırlama akışı (e-posta sağlayıcısı bağlandıktan sonra).
 - Kupon/indirim kodu, e-posta/SMS bildirimleri.
 - İade/iptal ve iyzico iade API akışları.
 - Gerçek şirket bilgileriyle KVKK, mesafeli satış, ön bilgilendirme, iade ve teslimat metinlerinin hukukî kontrolü.
