@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check worker.js && node --check script.js && node --check catalog-live.js && node --check checkout.js && node --check chat-widget.js && node --check functions/api/payment.js && node --check functions/api/store.js && node --check functions/api/chat.js",
+    "check": "node --check worker.js && node --check script.js && node --check catalog-live.js && node --check checkout.js && node --check chat-widget.js && node --check functions/api/payment.js && node --check functions/api/store.js && node --check functions/api/chat.js && node scripts/check-inline-html.mjs",
     "test": "node --test"
   }
 }
