@@ -29,7 +29,7 @@ export async function adminApi(request,env){
   return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueTL:paid?.revenue||0});
  }
  if(request.method==="GET"&&path==="/api/admin/orders"){
-  const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
+  const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,payment_id,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
   return reply({orders:rows.results||[]});
  }
  if(request.method==="GET"&&path==="/api/admin/products"){
