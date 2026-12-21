@@ -11,9 +11,11 @@
         const name = card.querySelector("h3")?.textContent.trim();
         const product = byName.get(name);
         if (!product) {
+          card.dataset.active = "0";
           card.hidden = true;
           return;
         }
+        card.dataset.active = "1";
         const price = Number(product.price_kurus || 0) / 100;
         prices[name] = price;
         const add = card.querySelector(".add-to-cart");
