@@ -1,0 +1,5 @@
+ALTER TABLE orders ADD COLUMN payment_items_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE orders ADD COLUMN refunds_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE orders ADD COLUMN refund_status TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE orders ADD COLUMN refunded_total REAL NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN refunded_at TEXT;
