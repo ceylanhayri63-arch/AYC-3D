@@ -1,0 +1,122 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildTotals, buildBasketItems, finalizePaidOrder } from "../functions/api/payment.js";
+
+const catalogue = {
+  "Spinball": { id: "p1", name: "Spinball", price_kurus: 10000, active: 1, stock: 1000, track_stock: 0 },
+  "Ahtapot": { id: "p2", name: "Ahtapot", price_kurus: 12345, active: 1, stock: 1000, track_stock: 0 },
+  "Anahtarlık": { id: "p3", name: "Anahtarlık", price_kurus: 9999, active: 1, stock: 1000, track_stock: 0 },
+  "Tekliflik": { id: "p4", name: "Tekliflik", price_kurus: 0, active: 1, stock: 1000, track_stock: 0 },
+  "Pasif": { id: "p5", name: "Pasif", price_kurus: 5000, active: 0, stock: 1000, track_stock: 0 }
+};
+
+function catalogueDb() {
+  return {
+    prepare() {
+      return {
+        bind(name) {
+          return { first: async () => catalogue[name] || null };
+        }
+      };
+    }
+  };
+}
+
+test("discount boundary is exactly 10 through 50 units", async () => {
+  for (const [qty, expectedDiscount] of [[9, 0], [10, 10000], [50, 50000], [51, 0]]) {
+    const totals = await buildTotals(catalogueDb(), [{ name: "Spinball", qty }]);
+    assert.equal(totals.discountKurus, expectedDiscount, `qty=${qty}`);
+  }
+});
+
+test("duplicate cart rows are consolidated before price and quantity checks", async () => {
+  const totals = await buildTotals(catalogueDb(), [
+    { name: "Spinball", qty: 2 },
+    { name: "Spinball", qty: 3 }
+  ]);
+  assert.equal(totals.count, 5);
+  assert.equal(totals.lines.length, 1);
+  assert.equal(totals.lines[0].qty, 5);
+});
+
+test("products without a price or inactive products cannot enter paid checkout", async () => {
+  await assert.rejects(() => buildTotals(catalogueDb(), [{ name: "Tekliflik", qty: 1 }]));
+  await assert.rejects(() => buildTotals(catalogueDb(), [{ name: "Pasif", qty: 1 }]));
+});
+
+test("basket line amounts sum exactly to the discounted order total in kuruş", async () => {
+  const cases = [
+    [{ name: "Spinball", qty: 4 }, { name: "Ahtapot", qty: 3 }, { name: "Anahtarlık", qty: 3 }],
+    [{ name: "Spinball", qty: 17 }, { name: "Ahtapot", qty: 12 }, { name: "Anahtarlık", qty: 21 }],
+    [{ name: "Spinball", qty: 51 }, { name: "Ahtapot", qty: 1 }]
+  ];
+  for (const items of cases) {
+    const totals = await buildTotals(catalogueDb(), items);
+    const basket = buildBasketItems(totals);
+    const basketKurus = basket.reduce((sum, item) => sum + Math.round(Number(item.price) * 100), 0);
+    assert.equal(basketKurus, totals.totalKurus);
+  }
+});
+
+function memoryD1(initialStock) {
+  const state = { status: "pending", paymentId: null, paidAt: null, stock: initialStock };
+  return {
+    state,
+    prepare(sql) {
+      return {
+        sql,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        first: async () => sql.startsWith("SELECT status") ? { status: state.status } : null,
+        run: async () => {
+          if (sql.startsWith("UPDATE orders SET status='payment_review'")) {
+            state.status = "payment_review";
+            state.paymentId = this.args[0];
+          }
+          return { meta: { changes: 1 } };
+        }
+      };
+    },
+    async batch(statements) {
+      const claim = statements[0];
+      const [paymentId, paidAt] = claim.args;
+      const guardBindings = claim.args.slice(3);
+      let stockAvailable = true;
+      for (let i = 0; i < guardBindings.length; i += 2) {
+        if (guardBindings[i] === "stock-product" && state.stock < Number(guardBindings[i + 1])) stockAvailable = false;
+      }
+      const canClaim = ["pending", "payment_review"].includes(state.status) && stockAvailable;
+      if (canClaim) {
+        state.status = "paid";
+        state.paymentId = paymentId;
+        state.paidAt = paidAt;
+        for (const statement of statements.slice(1)) {
+          const [qty, productId, , orderId, statementPaidAt] = statement.args;
+          if (productId === "stock-product" && orderId === "order-1" && statementPaidAt === paidAt) state.stock -= Number(qty);
+        }
+      }
+      return [
+        { meta: { changes: canClaim ? 1 : 0 } },
+        ...statements.slice(1).map(() => ({ meta: { changes: canClaim ? 1 : 0 } }))
+      ];
+    }
+  };
+}
+
+test("verified payment deducts tracked stock once, even if callback repeats", async () => {
+  const db = memoryD1(5);
+  const order = { id: "order-1", status: "pending", items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
+  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "paid");
+  assert.equal(db.state.stock, 3);
+  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "paid");
+  assert.equal(db.state.stock, 3);
+});
+
+test("captured payment with insufficient stock is held for manual review", async () => {
+  const db = memoryD1(1);
+  const order = { id: "order-1", status: "pending", items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
+  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "review");
+  assert.equal(db.state.status, "payment_review");
+  assert.equal(db.state.paymentId, "payment-1");
+  assert.equal(db.state.stock, 1);
+});
