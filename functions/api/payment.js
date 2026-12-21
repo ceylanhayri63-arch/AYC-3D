@@ -49,7 +49,7 @@ async function finalizePaidOrder(db,order,paymentId){
   if(results[0]?.meta?.changes)return "paid";
   const current=await db.prepare("SELECT status FROM orders WHERE id=?").bind(order.id).first();
   if(["paid","processing","shipped","delivered"].includes(current?.status))return "paid";
-  await db.prepare("UPDATE orders SET status='payment_review' WHERE id=? AND status IN ('pending','payment_review')").bind(order.id).run();
+  await db.prepare("UPDATE orders SET status='payment_review',payment_id=? WHERE id=? AND status IN ('pending','payment_review')").bind(String(paymentId||""),order.id).run();
   return "review";
 }
 async function buildTotals(db,items){
