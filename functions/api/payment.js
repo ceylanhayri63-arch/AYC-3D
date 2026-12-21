@@ -204,7 +204,8 @@ export async function refundOrder(request,env){
     return json({error:"Ödeme kırılımı toplamı sipariş tutarıyla eşleşmiyor. Otomatik iade güvenli değil; manuel kontrol gerekli."},409);
   }
   const refunds=paymentItems.map(item=>({paymentTransactionId:String(item.paymentTransactionId),price:money(Number(item.paidPrice)),status:"pending"}));
-  await env.DB.prepare("UPDATE orders SET refund_status='processing',refunds_json=? WHERE id=? AND refund_status IN ('none','failed')").bind(JSON.stringify(refunds),orderId).run();
+  const refundClaim=await env.DB.prepare("UPDATE orders SET refund_status='processing',refunds_json=? WHERE id=? AND refund_status IN ('none','failed')").bind(JSON.stringify(refunds),orderId).run();
+  if(!refundClaim.meta?.changes)return json({error:"İade işlemi başka bir yönetici tarafından başlatılmış. Çift iade riskini önlemek için iyzico panelinden kontrol edin."},409);
   let refundedKurus=0;
   for(let index=0;index<paymentItems.length;index++){
     const item=paymentItems[index];
