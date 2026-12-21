@@ -109,14 +109,14 @@ test("verified payment deducts tracked stock once, even if callback repeats", as
   const order = { id: "order-1", status: "pending", total: 2, items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
   assert.equal(await finalizePaidOrder(db, order, "payment-1", [{ itemId: "stock-product", paymentTransactionId: "tx-1", paidPrice: 2 }]), "paid");
   assert.equal(db.state.stock, 3);
-  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "paid");
+  assert.equal(await finalizePaidOrder(db, order, "payment-1", [{ itemId: "stock-product", paymentTransactionId: "tx-1", paidPrice: 2 }]), "paid");
   assert.equal(db.state.stock, 3);
 });
 
 test("captured payment with insufficient stock is held for manual review", async () => {
   const db = memoryD1(1);
-  const order = { id: "order-1", status: "pending", items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
-  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "review");
+  const order = { id: "order-1", status: "pending", total: 2, items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
+  assert.equal(await finalizePaidOrder(db, order, "payment-1", [{ itemId: "stock-product", paymentTransactionId: "tx-1", paidPrice: 2 }]), "review");
   assert.equal(db.state.status, "payment_review");
   assert.equal(db.state.paymentId, "payment-1");
   assert.equal(db.state.stock, 1);
