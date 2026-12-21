@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS orders (
   tracking_number TEXT,
   tracking_url TEXT,
   created_at TEXT NOT NULL,
-  paid_at TEXT
+  paid_at TEXT,
+  customer_id TEXT REFERENCES customers(id)
 );
 CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status,created_at);
 
