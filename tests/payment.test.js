@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildTotals, buildBasketItems, finalizePaidOrder, paymentStatus, refundOrder } from "../functions/api/payment.js";
-import { adminApi, products } from "../functions/api/store.js";
+import { adminApi, products, orderStatus } from "../functions/api/store.js";
 
 const catalogue = {
   "Spinball": { id: "p1", name: "Spinball", price_kurus: 10000, active: 1, stock: 1000, track_stock: 0 },
@@ -276,4 +276,83 @@ test("uncertain refund result is locked for reconciliation and cannot be retried
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("admin can save carrier details and move a processing order to shipped", async () => {
+  const state = { status: "processing", company: "", trackingNumber: "", trackingUrl: "" };
+  const db = {
+    prepare(sql) {
+      return {
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        first: async () => ({ status: state.status }),
+        run: async function() {
+          [state.company, state.trackingNumber, state.trackingUrl] = this.args.slice(0, 3);
+          if (this.args[3] && state.status === "processing") state.status = "shipped";
+          return { meta: { changes: 1 } };
+        }
+      };
+    }
+  };
+  const request = new Request("https://store.test/api/admin/orders/order-1/shipping", {
+    method: "PATCH",
+    headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+    body: JSON.stringify({ company: "Yurtiçi Kargo", trackingNumber: "TRK123", trackingUrl: "https://carrier.test/track/TRK123" })
+  });
+  const response = await adminApi(request, { DB: db, ADMIN_TOKEN: "test-secret" });
+  assert.equal(response.status, 200);
+  assert.equal(state.status, "shipped");
+  assert.equal(state.trackingNumber, "TRK123");
+});
+
+test("customer order tracking response includes carrier and tracking link", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        first: async () => ({
+          id: "123e4567-e89b-12d3-a456-426614174000",
+          status: "shipped",
+          customer_email: "buyer@example.com",
+          items_json: "[]",
+          total: 100,
+          shipping_company: "Yurtiçi Kargo",
+          tracking_number: "TRK123",
+          tracking_url: "https://carrier.test/track/TRK123",
+          created_at: "2026-12-21T00:00:00.000Z",
+          paid_at: "2026-12-21T00:00:00.000Z"
+        })
+      };
+    }
+  };
+  const request = new Request("https://store.test/api/order/status?order=123e4567-e89b-12d3-a456-426614174000&email=buyer%40example.com");
+  const response = await orderStatus(request, { DB: db });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.order.shippingCompany, "Yurtiçi Kargo");
+  assert.equal(data.order.trackingNumber, "TRK123");
+  assert.equal(data.order.trackingUrl, "https://carrier.test/track/TRK123");
+});
+
+test("refund endpoint refuses orders without iyzico item transaction IDs", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        first: async () => ({
+          id: "refund-order", status: "paid", payment_id: "payment-1", total: 10,
+          payment_items_json: "[]", refunds_json: "[]", refund_status: "none", refunded_total: 0
+        })
+      };
+    }
+  };
+  const request = new Request("https://store.test/api/admin/orders/refund", {
+    method: "POST",
+    headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+    body: JSON.stringify({ id: "refund-order" })
+  });
+  const response = await refundOrder(request, {
+    DB: db, ADMIN_TOKEN: "test-secret", IYZICO_API_KEY: "test-key", IYZICO_SECRET_KEY: "test-secret"
+  });
+  assert.equal(response.status, 409);
 });
