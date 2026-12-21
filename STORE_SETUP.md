@@ -54,7 +54,7 @@ Resmî belgeler:
 
 ## Veritabanı kurulumu
 
-İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut veritabanına yeni sürüm yükseltilirken yeni `chat_rate_limits` tablosu da uygulanmalıdır; sohbet API'si bu tablo olmadan güvenli şekilde çalışmaz.
+İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken `migrations/0002_chat_rate_limits.sql` dosyası çalıştırılmalıdır; sohbet API'si bu tablo olmadan güvenli şekilde çalışmaz.
 
 ## İş kuralları
 
