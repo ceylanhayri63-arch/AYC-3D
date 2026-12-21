@@ -81,7 +81,7 @@ function memoryD1(initialStock) {
     async batch(statements) {
       const claim = statements[0];
       const [paymentId, paidAt] = claim.args;
-      const guardBindings = claim.args.slice(3);
+      const guardBindings = claim.args.slice(4);
       let stockAvailable = true;
       for (let i = 0; i < guardBindings.length; i += 2) {
         if (guardBindings[i] === "stock-product" && state.stock < Number(guardBindings[i + 1])) stockAvailable = false;
@@ -107,7 +107,7 @@ function memoryD1(initialStock) {
 test("verified payment deducts tracked stock once, even if callback repeats", async () => {
   const db = memoryD1(5);
   const order = { id: "order-1", status: "pending", items_json: JSON.stringify([{ id: "stock-product", qty: 2 }]) };
-  assert.equal(await finalizePaidOrder(db, order, "payment-1"), "paid");
+  assert.equal(await finalizePaidOrder(db, order, "payment-1", [{ itemId: "stock-product", paymentTransactionId: "tx-1", paidPrice: 2 }]), "paid");
   assert.equal(db.state.stock, 3);
   assert.equal(await finalizePaidOrder(db, order, "payment-1"), "paid");
   assert.equal(db.state.stock, 3);
