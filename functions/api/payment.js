@@ -59,6 +59,7 @@ export async function createPayment(request,env){
   if(request.method!=="POST") return json({error:"Yalnızca POST."},405);
   if(!env.DB) return json({error:"Sipariş veritabanı henüz bağlanmadı."},503);
   if(!env.IYZICO_API_KEY||!env.IYZICO_SECRET_KEY) return json({error:"iyzico mağaza anahtarları henüz tanımlanmadı."},503);
+  if(env.AYC_LEGAL_READY!=="true") return json({error:"Yasal satıcı bilgileri, KVKK ve mesafeli satış metinleri tamamlanmadan ödeme açılamaz."},503);
   let body;try{body=await request.json();}catch{return json({error:"Geçersiz istek."},400);}
   try{
     const totals=await buildTotals(env.DB,body.items);
@@ -132,6 +133,6 @@ export async function paymentStatus(request,env){
   try{if(env.DB){await env.DB.prepare("SELECT id FROM products LIMIT 1").first();dbReady=true;}}catch(_){}
   let ordersReady=false;
   try{if(env.DB){await env.DB.prepare("SELECT id FROM orders LIMIT 1").first();ordersReady=true;}}catch(_){}
-  const ready=!!(dbReady&&ordersReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY);
-  return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı ve sipariş tabloları hazır. Kargo ücretsizdir.":"Ödeme için D1 tabloları ve iyzico mağaza anahtarları bekleniyor."});
+  const ready=!!(dbReady&&ordersReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
+  return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı ve sipariş tabloları hazır. Kargo ücretsizdir.":"Ödeme için D1 tabloları, iyzico anahtarları ve tamamlanmış yasal bilgilendirme bekleniyor."});
 }
