@@ -52,6 +52,22 @@ Resmî belgeler:
 - Kimlik doğrulama: https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth
 - Webhook: https://docs.iyzico.com/ek-servisler/webhook
 
+## Cloudflare Worker bağları ve değişkenleri
+
+Worker ayarlarında D1 veritabanı binding adı tam olarak `DB` olmalı ve mevcut mağaza veritabanına bağlanmalıdır. `wrangler.jsonc` içindeki Workers AI binding adı `AI` olarak tanımlıdır.
+
+Worker secrets:
+- `ADMIN_TOKEN`: güçlü ve benzersiz yönetici anahtarı.
+- `IYZICO_API_KEY` ve `IYZICO_SECRET_KEY`: iyzico sandbox anahtarları (canlı anahtarları yayın öncesi ayrıca ve kontrollü biçimde girilir).
+
+Worker variables:
+- `AYC_LEGAL_READY`: yayın öncesi tüm yasal belgeler ve satıcı bilgileri doğrulanmadan `true` yapılmaz.
+- `IYZICO_BASE_URL`: testte `https://sandbox-api.iyzipay.com`; canlıya geçişte yalnızca onaylı iyzico canlı adresi.
+
+Gizli anahtarlar sohbet mesajına, Git deposuna veya istemci tarafı JavaScript'e yazılmamalıdır. Cloudflare Worker secrets olarak saklanmalıdır.
+
+iyzico Merchant Panel'de webhook adresi `https://<site-domain>/api/payment/webhook` olarak tanımlanmalı ve HPP V3 imza özelliği etkinleştirilmelidir. Ödeme callback adresi Worker tarafından otomatik olarak `/api/payment/callback` olarak gönderilir.
+
 ## Veritabanı kurulumu
 
 İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql`, `migrations/0003_payment_refund_tracking.sql` ve `migrations/0004_shipping_tracking.sql` dosyaları çalıştırılmalıdır. Bu migration'lar sohbet hız sınırını, iyzico ödeme kırılımlarını/iade kayıtlarını ve kargo takip alanlarını ekler.
