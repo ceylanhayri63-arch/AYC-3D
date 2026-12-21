@@ -43,7 +43,9 @@ export async function finalizePaidOrder(db,order,paymentId,paymentItems=[]){
     paymentTransactionId:clean(item?.paymentTransactionId,100),
     paidPrice:Number(item?.paidPrice)
   })): [];
-  const validPaymentItems=safePaymentItems.length>0&&safePaymentItems.length<=30&&safePaymentItems.every(item=>item.itemId&&item.paymentTransactionId&&Number.isFinite(item.paidPrice)&&item.paidPrice>0);
+  const paymentItemsTotalKurus=safePaymentItems.reduce((sum,item)=>sum+Math.round(item.paidPrice*100),0);
+  const expectedTotalKurus=Math.round(Number(order.total)*100);
+  const validPaymentItems=safePaymentItems.length>0&&safePaymentItems.length<=30&&safePaymentItems.every(item=>item.itemId&&item.paymentTransactionId&&Number.isFinite(item.paidPrice)&&item.paidPrice>0)&&paymentItemsTotalKurus===expectedTotalKurus;
   if(!Array.isArray(lines)||!lines.length||!validPaymentItems){
     await db.prepare("UPDATE orders SET status='payment_review',payment_id=?,payment_items_json=? WHERE id=? AND status IN ('pending','payment_review')")
       .bind(String(paymentId||""),JSON.stringify(safePaymentItems),order.id).run();
