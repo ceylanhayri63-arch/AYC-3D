@@ -70,6 +70,14 @@
     if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
     return {count,total,subtotal,discount,rate};
   }
+  window.addEventListener("ayc:catalog-updated",event=>{
+    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);
+    cart.forEach((item,name)=>{
+      if(!activeNames.has(name))cart.delete(name);
+      else item.price=Number(prices[name]??item.price);
+    });
+    renderCart();
+  });
   document.querySelectorAll(".catalog-quote").forEach(button=>button.addEventListener("click",()=>{
     const card=button.closest(".product-card"),name=button.dataset.product;
     const qty=Math.max(1,Math.floor(Number(card?.querySelector(".product-quantity")?.value||1)));
