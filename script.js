@@ -48,7 +48,7 @@
       qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));if(!Number.isFinite(n)||n<1)cart.delete(name);else item.qty=n;renderCart();});
       remove.addEventListener("click",()=>{cart.delete(name);renderCart();});
       controls.append(minus,qty,plus,remove);
-      const subtotal=document.createElement("strong");subtotal.className="cart-subtotal";subtotal.textContent=fmt(item.qty*item.price);
+      const subtotal=document.createElement("strong");subtotal.className="cart-subtotal";subtotal.textContent=item.price>0?fmt(item.qty*item.price):"Teklif";
       row.append(info,controls,subtotal);itemsEl.append(row);
     });
     try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify([...cart.entries()]));}catch(_){/* storage limits do not block cart use */}
@@ -100,7 +100,7 @@
       document.querySelector(!customerName?"#checkout-name":"#checkout-phone")?.focus();
       return;
     }
-    const message=["Merhaba AYC 3D Teknoloji, sepetim için sipariş teklifi almak istiyorum.","","Ad / Firma: "+customerName,"Telefon: "+customerPhone,"E-posta: "+(document.querySelector("#checkout-email")?.value.trim()||"Belirtilmedi"),"İl / İlçe: "+(document.querySelector("#checkout-location")?.value.trim()||"Belirtilmedi"),...rows,"","Toplam ürün: "+summary.count+" adet","Ara toplam: "+fmt(summary.subtotal),"İndirim: "+(summary.discount?fmt(summary.discount)+" (%"+Math.round(summary.rate*100)+")":"Yok"),"Ödenecek ön toplam: "+fmt(summary.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"Sipariş notu: "+(document.querySelector("#checkout-note")?.value.trim()||"Yok"),"","Fiyatı belirtilmeyen ürünler için ayrıca teklif rica ederim.","Bu mesaj sipariş onayı veya ödeme değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");
+    const message=["Merhaba AYC 3D Teknoloji, sepetim için sipariş teklifi almak istiyorum.","","Ad / Firma: "+customerName,"Telefon: "+customerPhone,"E-posta: "+(document.querySelector("#checkout-email")?.value.trim()||"Belirtilmedi"),"İl / İlçe: "+(document.querySelector("#checkout-location")?.value.trim()||"Belirtilmedi"),...rows,"","Toplam ürün: "+summary.count+" adet","Ara toplam: "+fmt(summary.subtotal),"İndirim: "+(summary.discount?fmt(summary.discount)+" (%"+Math.round(summary.rate*100)+")":"Yok"),"Kargo: Ücretsiz","Ödenecek ön toplam: "+fmt(summary.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"Sipariş notu: "+(document.querySelector("#checkout-note")?.value.trim()||"Yok"),"","Fiyatı belirtilmeyen ürünler için ayrıca teklif rica ederim.","Bu mesaj sipariş onayı veya ödeme değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");
     window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
     if(status)status.textContent="WhatsApp mesajı hazırlandı. Göndermek için WhatsApp ekranından onay verin.";
   });
