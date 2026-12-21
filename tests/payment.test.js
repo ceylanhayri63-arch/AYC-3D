@@ -356,3 +356,20 @@ test("refund endpoint refuses orders without iyzico item transaction IDs", async
   });
   assert.equal(response.status, 409);
 });
+
+test("checkout readiness fails closed when a required D1 migration is missing", async () => {
+  const db = {
+    prepare(sql) {
+      return {
+        first: async () => {
+          if (sql.includes("chat_rate_limits")) throw new Error("no such table");
+          return { id: "present" };
+        }
+      };
+    }
+  };
+  const response = await paymentStatus(new Request("https://store.test/api/payment/status"), {
+    DB: db, IYZICO_API_KEY: "test", IYZICO_SECRET_KEY: "test", AYC_LEGAL_READY: "true"
+  });
+  assert.equal((await response.json()).ready, false);
+});
