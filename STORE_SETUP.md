@@ -54,14 +54,15 @@ Resmî belgeler:
 
 ## Veritabanı kurulumu
 
-İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken `migrations/0002_chat_rate_limits.sql` dosyası çalıştırılmalıdır; sohbet API'si bu tablo olmadan güvenli şekilde çalışmaz.
+İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql` ve `migrations/0003_payment_refund_tracking.sql` dosyaları çalıştırılmalıdır. İlk migration sohbet hız sınırını, ikinci migration iyzico ödeme kırılımlarını ve iade kayıtlarını ekler.
 
 ## İş kuralları
 
 - Kargo müşteriye ücretsizdir; ödeme API'si kargo tutarını sıfır olarak kaydeder.
 - 10–50 toplam adet arası %10 indirim; 9 ve altında indirim yok; 50 üzeri otomatik indirim yoktur.
 - Ürün fiyatları sunucuda D1'den okunur; tarayıcıdan gelen fiyat kabul edilmez.
-- Yönetim paneli bir siparişi elle "ödendi" veya "iade edildi" yapamaz. Ödeme, iyzico doğrulamasından geçmelidir.
+- Yönetim paneli bir siparişi elle "ödendi" veya "iade edildi" yapamaz. Ödeme iyzico tarafından doğrulanır; tam iade de iyzico API'sine gönderilir ve işlem kırılımı bazında kaydedilir.
+- İade çağrısının sonucu belirsiz kalırsa çift iade riskine karşı sipariş otomatik tekrar denenmez; iyzico panelinden mutabakat gerekir.
 - iyzico HPP V3 webhook imzası `secret + eventType + iyziPaymentId + token + conversationId + status` sırasıyla doğrulanır.
 - Checkout, `AYC_LEGAL_READY=true` olmadan açılmaz.
 - AI sohbeti IP adresini saklamaz; SHA-256 özetiyle IP başına dakikada 20 istek sınırı uygular.
