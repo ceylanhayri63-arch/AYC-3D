@@ -52,6 +52,10 @@ Resmî belgeler:
 - Kimlik doğrulama: https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth
 - Webhook: https://docs.iyzico.com/ek-servisler/webhook
 
+## Veritabanı kurulumu
+
+İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut veritabanına yeni sürüm yükseltilirken yeni `chat_rate_limits` tablosu da uygulanmalıdır; sohbet API'si bu tablo olmadan güvenli şekilde çalışmaz.
+
 ## İş kuralları
 
 - Kargo müşteriye ücretsizdir; ödeme API'si kargo tutarını sıfır olarak kaydeder.
@@ -60,6 +64,7 @@ Resmî belgeler:
 - Yönetim paneli bir siparişi elle "ödendi" veya "iade edildi" yapamaz. Ödeme, iyzico doğrulamasından geçmelidir.
 - iyzico HPP V3 webhook imzası `secret + eventType + iyziPaymentId + token + conversationId + status` sırasıyla doğrulanır.
 - Checkout, `AYC_LEGAL_READY=true` olmadan açılmaz.
+- AI sohbeti IP adresini saklamaz; SHA-256 özetiyle IP başına dakikada 20 istek sınırı uygular.
 
 ## İlk kurulum sonrası testler
 
