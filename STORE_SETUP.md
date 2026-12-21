@@ -35,7 +35,7 @@ Worker > Settings > Variables and Secrets bölümünde:
 - \`IYZICO_API_KEY\` — iyzico API anahtarı (Secret).
 - \`IYZICO_SECRET_KEY\` — iyzico gizli anahtarı (Secret).
 - \`IYZICO_BASE_URL\` — test için \`https://sandbox-api.iyzipay.com\`; canlı onayından sonra \`https://api.iyzipay.com\`.
-- \`AYC_SHIPPING_FEE_KURUS\` — sabit kargo tutarı kuruş cinsinden. Örnek: 7500 = 75,00 TL. Gerçek anlaşmalı kargo bedeli belirlenmeden canlı ödeme açılmamalı.
+- `AYC_LEGAL_READY` — satıcı bilgileri, KVKK aydınlatması, ön bilgilendirme ve mesafeli satış metinleri tamamlanıp kontrol edilmeden `true` yapılmamalıdır. Bu değişken yoksa ödeme kapalı kalır.
 
 Gizli anahtarları GitHub dosyalarına veya \`config.js\` içine yazma. Sandbox anahtarlarıyla test etmeden canlı anahtar kullanma.
 
