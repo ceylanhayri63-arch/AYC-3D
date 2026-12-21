@@ -16,7 +16,7 @@ function cookieValue(request){
 function setCookie(token,maxAge){
  return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;
 }
-async function currentCustomer(request,env){
+export async function currentCustomer(request,env){
  const token=cookieValue(request);if(!token||!env.DB)return null;
  const hash=await digest(token);
  const row=await env.DB.prepare("SELECT c.id,c.name,c.email,c.phone,s.expires_at FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?").bind(hash,new Date().toISOString()).first();
@@ -30,7 +30,7 @@ export async function customerAuth(request,env){
  }
  if(request.method==="GET"&&path==="/api/customer/orders"){
   const c=await currentCustomer(request,env);if(!c)return reply({error:"Müşteri girişi gerekli."},401);
-  const rows=await env.DB.prepare("SELECT id,status,items_json,total,created_at,paid_at,shipping_company,tracking_number,tracking_url FROM orders WHERE lower(customer_email)=lower(?) ORDER BY created_at DESC LIMIT 100").bind(c.email).all();
+  const rows=await env.DB.prepare("SELECT id,status,items_json,total,created_at,paid_at,shipping_company,tracking_number,tracking_url FROM orders undefined").bind(c.id).all();
   return reply({orders:rows.results||[]});
  }
  if(request.method==="POST"&&path==="/api/customer/logout"){
