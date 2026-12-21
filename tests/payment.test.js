@@ -68,7 +68,7 @@ function memoryD1(initialStock) {
         args: [],
         bind(...args) { this.args = args; return this; },
         first: async () => sql.startsWith("SELECT status") ? { status: state.status } : null,
-        run: async () => {
+        run: async function() {
           if (sql.startsWith("UPDATE orders SET status='payment_review'")) {
             state.status = "payment_review";
             state.paymentId = this.args[0];
