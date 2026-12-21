@@ -60,19 +60,20 @@ async function buildTotals(db,items){
     if(!name||!Number.isInteger(qty)||qty<1||qty>500) throw new Error("Ürün adedi geçersiz.");
     quantities.set(name,(quantities.get(name)||0)+qty);
   }
-  let count=0,subtotal=0;
+  let count=0,subtotalKurus=0;
   const lines=[];
   for(const [name,qty] of quantities){
     if(qty>500) throw new Error("Bir ürün için en fazla 500 adet sipariş verilebilir.");
     const product=await db.prepare("SELECT id,name,price_kurus,active,stock,track_stock FROM products WHERE name=?").bind(name).first();
     if(!product||!product.active||!Number.isInteger(product.price_kurus)||product.price_kurus<=0) throw new Error("Sepette fiyatı henüz belirlenmemiş veya satışa kapalı ürün var. Lütfen teklif isteyin.");
     if(product.track_stock&&product.stock<qty) throw new Error("Yeterli stok bulunmuyor: "+name);
-    const price=product.price_kurus/100;
-    count+=qty;subtotal+=price*qty;lines.push({id:product.id,name,qty,price});
+    const priceKurus=product.price_kurus;
+    count+=qty;subtotalKurus+=priceKurus*qty;lines.push({id:product.id,name,qty,price:priceKurus/100,priceKurus});
   }
   if(count>500) throw new Error("Sipariş adedi çevrimiçi ödeme sınırını aşıyor; teklif isteyin.");
   const rate=count>=10&&count<=50?0.10:0;
-  return {count,subtotal,discount:subtotal*rate,total:subtotal*(1-rate),lines};
+  const discountKurus=Math.round(subtotalKurus*rate),totalKurus=subtotalKurus-discountKurus;
+  return {count,subtotal:subtotalKurus/100,discount:discountKurus/100,total:totalKurus/100,subtotalKurus,discountKurus,totalKurus,lines};
 }
 export async function createPayment(request,env){
   if(request.method!=="POST") return json({error:"Yalnızca POST."},405);
@@ -95,7 +96,15 @@ export async function createPayment(request,env){
       callbackUrl:origin+"/api/payment/callback",
       buyer:{id:orderId,name:buyerName.name,surname:buyerName.surname,identityNumber:identity,email,gsmNumber:phone,registrationAddress:address,city,country:"Turkey",zipCode:addressObj.zipCode,ip:request.headers.get("CF-Connecting-IP")||"127.0.0.1"},
       shippingAddress:addressObj,billingAddress:addressObj,
-      basketItems:totals.lines.map((x)=>({id:x.id,name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money(x.qty*x.price*(1-(totals.discount/totals.subtotal)))}))
+      basketItems:(()=>{
+        let remainingDiscount=totals.discountKurus;
+        return totals.lines.map((x,index)=>{
+          const gross=x.priceKurus*x.qty;
+          const share=index===totals.lines.length-1?remainingDiscount:Math.floor(totals.discountKurus*gross/totals.subtotalKurus);
+          remainingDiscount-=share;
+          return {id:x.id,name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money((gross-share)/100)};
+        });
+      })()
     };
     if(shipping>0) iyziBody.basketItems.push({id:"KARGO",name:"Kargo",category1:"Teslimat",itemType:"VIRTUAL",price:money(shipping)});
     await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
