@@ -37,7 +37,7 @@
         <span></span><span></span><span></span>
       </button>
       <nav class="nav" id="main-nav" aria-label="Ana menü">
-        <a href="#urunler">Ürünler</a><a class="nav-cart-link" href="#cart">Sepetim <span id="nav-cart-count">0</span></a><a href="#hizli-siparis">Hızlı sipariş</a>
+        <a href="#urunler">Ürünler</a><a href="/account.html">Müşteri girişi</a><a class="nav-cart-link" href="#cart">Sepetim <span id="nav-cart-count">0</span></a><a href="#hizli-siparis">Hızlı sipariş</a>
         <a href="#cozumler">Üretim çözümleri</a>
         <a href="#surec">Nasıl çalışır?</a>
         <a href="#hakkimizda">Hakkımızda</a>
@@ -48,7 +48,7 @@
     <main>
       <section class="section products-section" id="urunler">
         <div class="section-heading">
-          <div><div class="section-kicker">02 / ÜRÜN DÜNYASI</div><h2>Ürünlerimiz<span>.</span></h2></div>
+          <div><div class="section-kicker">02 / ÜRÜN DÜNYASI</div><h2>Bütün ürünler<span>.</span></h2></div>
           <p>İşlevsel, özgün ve ihtiyaca göre şekillenen 3D baskı ürünleri.</p>
         </div>
 <div class="catalog-tools" aria-label="Ürün arama ve filtreleme">
@@ -154,10 +154,17 @@
           <button type="button" class="category-chip" data-category="ozel-uretim">Özel üretim</button>
         </div>
       </section>
+      <section class="section special-request-section" id="ozel-istekler">
+        <div class="section-heading">
+          <div><div class="section-kicker">03 / SANA ÖZEL</div><h2>Özel istekler<span>.</span></h2></div>
+          <p>İsimli ürün, farklı renk/model, kişiye özel tasarım veya listede olmayan bir parça mı istiyorsun? İsteğini bize ilet, üretilebilirliğini ve fiyatını birlikte netleştirelim.</p>
+        </div>
+        <a class="button button-primary" href="#iletisim">Özel istek oluştur <span>↗</span></a>
+      </section>
       <section class="section order-builder-section" id="hizli-siparis">
         <div class="section-heading">
-          <div><div class="section-kicker">03 / TOPTAN SİPARİŞ TALEBİ</div><h2>Sepetim<span>.</span></h2></div>
-          <p>Farklı ürünleri aynı sepette birleştir. 10 adet ve altında indirim yok; 11–50 adet arasında %10 indirim uygulanır.</p>
+          <div><div class="section-kicker">04 / SİPARİŞ</div><h2>Sipariş oluştur<span>.</span></h2></div>
+          <p>Farklı ürünleri aynı sepette birleştir. 9 adet ve altında indirim yok; 10–50 adet arasında %10 indirim uygulanır.</p>
         </div>
         <div class="order-builder" id="cart">
           <div id="cart-items" class="cart-items" aria-live="polite"><p class="cart-empty">Sepetin şu an boş. Ürünlerden “Sepete ekle” butonuna basarak başlayabilirsin.</p></div>
@@ -170,10 +177,10 @@
 <label>Kimlik numarası<input id="checkout-identity" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli numara" required></label>
 </div><label class="order-preference">Açık teslimat adresi<input id="checkout-address" maxlength="500" autocomplete="street-address" placeholder="Mahalle, cadde, sokak, bina ve daire no" required></label><label class="order-preference">Teslimat / sipariş notu (isteğe bağlı)<input id="checkout-note" maxlength="300" placeholder="Özel not..."></label><p class="order-note">Ödeme sağlayıcısının zorunlu alıcı ve teslimat bilgileri. Bilgiler ödeme işlemi için kullanılır.</p></div>
 
-          <div class="order-summary"><span>Toplam ürün <b id="order-count">0 adet</b></span><span>Ara toplam <b id="order-subtotal">0 TL</b></span><span>İndirim <b id="order-discount">Yok</b></span><span>Ödenecek toplam <b id="order-total">0 TL</b></span></div><p class="order-note" id="order-discount-note" role="status">10 adet ve altında indirim uygulanmaz.</p>
+          <div class="order-summary"><span>Toplam ürün <b id="order-count">0 adet</b></span><span>Ara toplam <b id="order-subtotal">0 TL</b></span><span>İndirim <b id="order-discount">Yok</b></span><span>Kargo <b>Ücretsiz</b></span><span>Ödenecek toplam <b id="order-total">0 TL</b></span></div><p class="order-note" id="order-discount-note" role="status">9 adet ve altında indirim uygulanmaz.</p>
           <button class="button button-primary" id="order-pay" type="button" disabled>Kartla güvenli ödeme</button><button class="button button-ghost" id="order-whatsapp" type="button" disabled>WhatsApp'tan teklif iste ↗</button>
           <p id="order-status" class="order-note" role="status">Sepet boş. Önce ürün ekle.</p>
-          <p class="order-note">Tutar ürünlerin mevcut birim fiyatları üzerinden otomatik hesaplanır. 11–50 adet arasında farklı ürünler birlikte sayılır ve %10 indirim uygulanır. 50 adetten fazla siparişlerde otomatik indirim yoktur; özel indirim talebinizi görüşebiliriz.</p>
+          <p class="order-note">Tutar ürünlerin mevcut birim fiyatları üzerinden otomatik hesaplanır. Kargo ücretsizdir. 10–50 adet arasında farklı ürünler birlikte sayılır ve %10 indirim uygulanır. 50 adetten fazla siparişlerde otomatik indirim yoktur; özel indirim talebinizi görüşebiliriz.</p>
         </div>
       </section>
       <section class="hero section" id="anasayfa">

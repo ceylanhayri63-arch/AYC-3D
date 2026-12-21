@@ -10,7 +10,7 @@
     const category=categoryFilter?.value||"all";let visible=0;
     document.querySelectorAll(".product-card").forEach(card=>{
       const haystack=(card.dataset.search||card.innerText||"").toLocaleLowerCase("tr-TR");
-      const show=(!query||haystack.includes(query))&&(category==="all"||card.dataset.category===category);
+      const show=card.dataset.active!=="0"&&(!query||haystack.includes(query))&&(category==="all"||card.dataset.category===category);
       card.hidden=!show;if(show)visible++;
     });
     if(resultCount)resultCount.textContent=visible+" ürün listeleniyor";
@@ -27,7 +27,8 @@
     });
   }catch(_){/* storage unavailable; start with an empty cart */}
   const fmt=n=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(n)+" TL";
-  const discountRate=count=>count>10&&count<=50?0.10:0;
+  let storeSettings={discountEnabled:true,discountMinQty:10,discountMaxQty:50,discountPercent:10};
+  const discountRate=count=>storeSettings.discountEnabled&&count>=storeSettings.discountMinQty&&count<=storeSettings.discountMaxQty?storeSettings.discountPercent/100:0;
   function renderCart(){
     let count=0,subtotal=0;
     if(itemsEl)itemsEl.replaceChildren();
@@ -48,7 +49,7 @@
       qty.addEventListener("change",()=>{const n=Math.floor(Number(qty.value));if(!Number.isFinite(n)||n<1)cart.delete(name);else item.qty=n;renderCart();});
       remove.addEventListener("click",()=>{cart.delete(name);renderCart();});
       controls.append(minus,qty,plus,remove);
-      const subtotal=document.createElement("strong");subtotal.className="cart-subtotal";subtotal.textContent=fmt(item.qty*item.price);
+      const subtotal=document.createElement("strong");subtotal.className="cart-subtotal";subtotal.textContent=item.price>0?fmt(item.qty*item.price):"Teklif";
       row.append(info,controls,subtotal);itemsEl.append(row);
     });
     try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify([...cart.entries()]));}catch(_){/* storage limits do not block cart use */}
@@ -65,11 +66,20 @@
     const subtotalEl=document.querySelector("#order-subtotal");
     if(subtotalEl)subtotalEl.textContent=fmt(subtotal);
     const discountNote=document.querySelector("#order-discount-note");
-    if(discountNote)discountNote.textContent=count>50?"50 adedi aşan siparişlerde otomatik indirim uygulanmaz. Özel indirim talebiniz varsa bizimle görüşün.":count>10?"11–50 adet arası siparişlerde fiyatı belli ürünlere %10 indirim uygulandı.":"10 adet ve altında indirim uygulanmaz.";
+    if(discountNote)discountNote.textContent=count>storeSettings.discountMaxQty?"İndirim üst sınırı aşıldı; özel teklif için bizimle görüşün.":count>=storeSettings.discountMinQty&&discount>0?storeSettings.discountMinQty+"–"+storeSettings.discountMaxQty+" adet arası %"+storeSettings.discountPercent+" indirim uygulandı.":storeSettings.discountMinQty+" adedin altında indirim uygulanmaz.";
     if(sendBtn)sendBtn.disabled=!cart.size||!phone;
     if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
     return {count,total,subtotal,discount,rate};
   }
+  window.addEventListener("ayc:catalog-updated",event=>{
+    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);
+    if(event.detail?.settings)storeSettings=event.detail.settings;
+    cart.forEach((item,name)=>{
+      if(!activeNames.has(name))cart.delete(name);
+      else item.price=Number(prices[name]??item.price);
+    });
+    renderCart();
+  });
   document.querySelectorAll(".catalog-quote").forEach(button=>button.addEventListener("click",()=>{
     const card=button.closest(".product-card"),name=button.dataset.product;
     const qty=Math.max(1,Math.floor(Number(card?.querySelector(".product-quantity")?.value||1)));
@@ -100,7 +110,7 @@
       document.querySelector(!customerName?"#checkout-name":"#checkout-phone")?.focus();
       return;
     }
-    const message=["Merhaba AYC 3D Teknoloji, sepetim için sipariş teklifi almak istiyorum.","","Ad / Firma: "+customerName,"Telefon: "+customerPhone,"E-posta: "+(document.querySelector("#checkout-email")?.value.trim()||"Belirtilmedi"),"İl / İlçe: "+(document.querySelector("#checkout-location")?.value.trim()||"Belirtilmedi"),...rows,"","Toplam ürün: "+summary.count+" adet","Ara toplam: "+fmt(summary.subtotal),"İndirim: "+(summary.discount?fmt(summary.discount)+" (%"+Math.round(summary.rate*100)+")":"Yok"),"Ödenecek ön toplam: "+fmt(summary.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"Sipariş notu: "+(document.querySelector("#checkout-note")?.value.trim()||"Yok"),"","Fiyatı belirtilmeyen ürünler için ayrıca teklif rica ederim.","Bu mesaj sipariş onayı veya ödeme değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");
+    const message=["Merhaba AYC 3D Teknoloji, sepetim için sipariş teklifi almak istiyorum.","","Ad / Firma: "+customerName,"Telefon: "+customerPhone,"E-posta: "+(document.querySelector("#checkout-email")?.value.trim()||"Belirtilmedi"),"İl / İlçe: "+(document.querySelector("#checkout-location")?.value.trim()||"Belirtilmedi"),...rows,"","Toplam ürün: "+summary.count+" adet","Ara toplam: "+fmt(summary.subtotal),"İndirim: "+(summary.discount?fmt(summary.discount)+" (%"+Math.round(summary.rate*100)+")":"Yok"),"Kargo: Ücretsiz","Ödenecek ön toplam: "+fmt(summary.total),"Renk/model tercihi: "+(pref.value.trim()||"Belirtilmedi"),"Sipariş notu: "+(document.querySelector("#checkout-note")?.value.trim()||"Yok"),"","Fiyatı belirtilmeyen ürünler için ayrıca teklif rica ederim.","Bu mesaj sipariş onayı veya ödeme değildir. Güncel fiyat, üretim ve teslimat teyidi rica ederim."].join("\n");
     window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
     if(status)status.textContent="WhatsApp mesajı hazırlandı. Göndermek için WhatsApp ekranından onay verin.";
   });

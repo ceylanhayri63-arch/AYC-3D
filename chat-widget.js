@@ -16,11 +16,11 @@
         <button class="ayc-chat-close" type="button" aria-label="Sohbeti kapat">×</button>
       </header>
       <div class="ayc-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
-        <div class="ayc-chat-bubble assistant">Merhaba! Ben AYC 3D'nin dijital asistanıyım. Ürünler, toptan fiyatlar ve özel üretim hakkında yardımcı olabilirim. Ne öğrenmek istersiniz?</div>
+        <div class="ayc-chat-bubble assistant">Merhaba! Ben AYC 3D'nin dijital asistanıyım. Ürün fiyatları, sipariş ve özel üretim hakkında yardımcı olabilirim. Ne öğrenmek istersiniz?</div>
       </div>
       <div class="ayc-chat-suggestions">
-        <button type="button" data-question="Ürünleriniz ve toptan fiyatlarınız neler?">Ürünler ve fiyatlar</button>
-        <button type="button" data-question="Toptan sipariş nasıl verebilirim?">Toptan sipariş</button>
+        <button type="button" data-question="Ürünlerinizin fiyatları neler?">Ürünler ve fiyatlar</button>
+        <button type="button" data-question="Adetli sipariş nasıl verebilirim?">Toptan sipariş</button>
         <button type="button" data-question="Özel tasarım yapıyor musunuz?">Özel üretim</button>
       </div>
       <form class="ayc-chat-form">
