@@ -7,7 +7,7 @@ for (const file of ["admin.html", "siparis-takip.html"]) {
     try {
       new Function(match[1]);
     } catch (error) {
-      console.error(\`${file} inline script ${index + 1}: ${error.message}\`);
+      console.error(file + " inline script " + (index + 1) + ": " + error.message);
       process.exitCode = 1;
     }
   }
