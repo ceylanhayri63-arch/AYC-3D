@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTotals, buildBasketItems, finalizePaidOrder } from "../functions/api/payment.js";
+import { buildTotals, buildBasketItems, finalizePaidOrder, paymentStatus } from "../functions/api/payment.js";
+import { adminApi, products } from "../functions/api/store.js";
 
 const catalogue = {
   "Spinball": { id: "p1", name: "Spinball", price_kurus: 10000, active: 1, stock: 1000, track_stock: 0 },
@@ -119,4 +120,59 @@ test("captured payment with insufficient stock is held for manual review", async
   assert.equal(db.state.status, "payment_review");
   assert.equal(db.state.paymentId, "payment-1");
   assert.equal(db.state.stock, 1);
+});
+
+test("admin API cannot manually mark an order paid or refunded", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        first: async () => ({ status: "pending", payment_id: null })
+      };
+    }
+  };
+  for (const status of ["paid", "refunded"]) {
+    const request = new Request("https://store.test/api/admin/orders/status", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "order-1", status })
+    });
+    const response = await adminApi(request, { DB: db, ADMIN_TOKEN: "test-secret" });
+    assert.equal(response.status, 400);
+  }
+});
+
+test("admin order workflow rejects skipping directly from pending to processing", async () => {
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        first: async () => ({ status: "pending", payment_id: null })
+      };
+    }
+  };
+  const request = new Request("https://store.test/api/admin/orders/status", {
+    method: "POST",
+    headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+    body: JSON.stringify({ id: "order-1", status: "processing" })
+  });
+  const response = await adminApi(request, { DB: db, ADMIN_TOKEN: "test-secret" });
+  assert.equal(response.status, 409);
+});
+
+test("payment remains disabled until the legal readiness flag is explicit", async () => {
+  const db = { prepare: () => ({ first: async () => ({ id: "present" }) }) };
+  const withoutFlag = await paymentStatus(new Request("https://store.test/api/payment/status"), {
+    DB: db, IYZICO_API_KEY: "test", IYZICO_SECRET_KEY: "test"
+  });
+  assert.equal((await withoutFlag.json()).ready, false);
+  const withFlag = await paymentStatus(new Request("https://store.test/api/payment/status"), {
+    DB: db, IYZICO_API_KEY: "test", IYZICO_SECRET_KEY: "test", AYC_LEGAL_READY: "true"
+  });
+  assert.equal((await withFlag.json()).ready, true);
+});
+
+test("public product API rejects non-GET requests", async () => {
+  const response = await products(new Request("https://store.test/api/products", { method: "POST" }), { DB: {} });
+  assert.equal(response.status, 405);
 });
