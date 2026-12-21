@@ -180,3 +180,53 @@ export async function paymentStatus(request,env){
   const ready=!!(dbReady&&ordersReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
   return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı ve sipariş tabloları hazır. Kargo ücretsizdir.":"Ödeme için D1 tabloları, iyzico anahtarları ve tamamlanmış yasal bilgilendirme bekleniyor."});
 }
+
+export async function refundOrder(request,env){
+  if(request.method!=="POST")return json({error:"Yalnızca POST."},405);
+  if(!env.DB)return json({error:"Sipariş veritabanı henüz bağlanmadı."},503);
+  if(!await requireAdmin(request,env))return json({error:"Yönetici girişi gerekli."},401);
+  if(!env.IYZICO_API_KEY||!env.IYZICO_SECRET_KEY)return json({error:"iyzico mağaza anahtarları tanımlanmamış."},503);
+  let body;try{body=await request.json();}catch{return json({error:"Geçersiz istek."},400);}
+  const orderId=clean(body.id,80),reason=clean(body.reason,40)||"BUYER_REQUEST";
+  if(!orderId||!["OTHER","FRAUD","BUYER_REQUEST","DOUBLE_PAYMENT"].includes(reason))return json({error:"İade isteği geçersiz."},400);
+  const order=await env.DB.prepare("SELECT id,status,payment_id,total,payment_items_json,refunds_json,refund_status,refunded_total FROM orders WHERE id=?").bind(orderId).first();
+  if(!order)return json({error:"Sipariş bulunamadı."},404);
+  if(!["paid","processing","shipped","delivered","payment_review"].includes(order.status))return json({error:"Bu sipariş iade edilebilir durumda değil."},409);
+  if(!order.payment_id)return json({error:"iyzico ödeme numarası bulunamadı; iade panelden doğrulanmalı."},409);
+  const refundStatus=order.refund_status||"none";
+  if(refundStatus==="refunded")return json({error:"Bu siparişin iadesi zaten tamamlanmış."},409);
+  if(refundStatus==="processing"||refundStatus==="review")return json({error:"İade işlemi daha önce başlatılmış. Çift iade riskini önlemek için iyzico panelinden kontrol edilmeden tekrar denenemez."},409);
+  let paymentItems;
+  try{paymentItems=JSON.parse(order.payment_items_json||"[]");}catch{paymentItems=[];}
+  if(!Array.isArray(paymentItems)||!paymentItems.length||paymentItems.length>30)return json({error:"İade için iyzico ödeme kırılımları bulunamadı. Manuel kontrol gerekli."},409);
+  const totalKurus=paymentItems.reduce((sum,item)=>sum+Math.round(Number(item.paidPrice)*100),0);
+  if(paymentItems.some(item=>!item.paymentTransactionId||!Number.isFinite(Number(item.paidPrice))||Number(item.paidPrice)<=0)||totalKurus!==Math.round(Number(order.total)*100)){
+    return json({error:"Ödeme kırılımı toplamı sipariş tutarıyla eşleşmiyor. Otomatik iade güvenli değil; manuel kontrol gerekli."},409);
+  }
+  const refunds=paymentItems.map(item=>({paymentTransactionId:String(item.paymentTransactionId),price:money(Number(item.paidPrice)),status:"pending"}));
+  await env.DB.prepare("UPDATE orders SET refund_status='processing',refunds_json=? WHERE id=? AND refund_status IN ('none','failed')").bind(JSON.stringify(refunds),orderId).run();
+  let refundedKurus=0;
+  for(let index=0;index<paymentItems.length;index++){
+    const item=paymentItems[index];
+    try{
+      const result=await iyziRequest(env,"/payment/refund",{
+        locale:"tr",conversationId:crypto.randomUUID(),paymentTransactionId:String(item.paymentTransactionId),
+        price:money(Number(item.paidPrice)),currency:"TRY",reason
+      });
+      if(result.status!=="success")throw new Error(result.errorMessage||"iyzico iade isteğini onaylamadı.");
+      refunds[index]={...refunds[index],status:"success",refundHostReference:clean(result.refundHostReference,120)};
+      refundedKurus+=Math.round(Number(item.paidPrice)*100);
+      await env.DB.prepare("UPDATE orders SET refunds_json=?,refunded_total=? WHERE id=? AND refund_status='processing'")
+        .bind(JSON.stringify(refunds),refundedKurus/100,orderId).run();
+    }catch(error){
+      refunds[index]={...refunds[index],status:"unknown"};
+      await env.DB.prepare("UPDATE orders SET refund_status='review',refunds_json=?,refunded_total=? WHERE id=? AND refund_status='processing'")
+        .bind(JSON.stringify(refunds),refundedKurus/100,orderId).run();
+      console.error("AYC refund requires reconciliation:",error?.message||error);
+      return json({error:"İade işlemi tamamlanamadı veya sonucu belirsiz. Çift iade olmaması için işlem durduruldu; iyzico panelinden kontrol gerekli.",refundStatus:"review",refundedTotal:refundedKurus/100},502);
+    }
+  }
+  await env.DB.prepare("UPDATE orders SET status='refunded',refund_status='refunded',refunded_total=?,refunded_at=? WHERE id=? AND refund_status='processing'")
+    .bind(refundedKurus/100,new Date().toISOString(),orderId).run();
+  return json({ok:true,refundStatus:"refunded",refundedTotal:refundedKurus/100});
+}
