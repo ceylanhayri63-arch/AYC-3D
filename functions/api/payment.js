@@ -86,7 +86,7 @@ export async function buildTotals(db,items){
     count+=qty;subtotalKurus+=priceKurus*qty;lines.push({id:product.id,name,qty,price:priceKurus/100,priceKurus});
   }
   if(count>500) throw new Error("Sipariş adedi çevrimiçi ödeme sınırını aşıyor; teklif isteyin.");
-  const rate=count>=10&&count<=50?0.10:0;
+  let settings={discountEnabled:true,discountMinQty:10,discountMaxQty:50,discountPercent:10};\n  try{const rows=await db.prepare("SELECT setting_key,setting_value FROM store_settings").all();const values=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));settings={discountEnabled:values.discount_enabled!=="0",discountMinQty:Number(values.discount_min_qty??10),discountMaxQty:Number(values.discount_max_qty??50),discountPercent:Number(values.discount_percent??10)};}catch(_){/* Existing DB before migration uses safe defaults. */}\n  const rate=settings.discountEnabled&&count>=settings.discountMinQty&&count<=settings.discountMaxQty?settings.discountPercent/100:0;
   const discountKurus=Math.round(subtotalKurus*rate),totalKurus=subtotalKurus-discountKurus;
   return {count,subtotal:subtotalKurus/100,discount:discountKurus/100,total:totalKurus/100,subtotalKurus,discountKurus,totalKurus,lines};
 }
