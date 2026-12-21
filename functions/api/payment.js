@@ -179,8 +179,12 @@ export async function paymentStatus(request,env){
   try{if(env.DB){await env.DB.prepare("SELECT id FROM products LIMIT 1").first();dbReady=true;}}catch(_){}
   let ordersReady=false;
   try{if(env.DB){await env.DB.prepare("SELECT id FROM orders LIMIT 1").first();ordersReady=true;}}catch(_){}
-  const ready=!!(dbReady&&ordersReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
-  return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı ve sipariş tabloları hazır. Kargo ücretsizdir.":"Ödeme için D1 tabloları, iyzico anahtarları ve tamamlanmış yasal bilgilendirme bekleniyor."});
+  let paymentSchemaReady=false;
+  try{if(env.DB){await env.DB.prepare("SELECT payment_items_json,refunds_json,refund_status,shipping_company,tracking_number,tracking_url FROM orders LIMIT 1").first();paymentSchemaReady=true;}}catch(_){}
+  let chatRateLimitReady=false;
+  try{if(env.DB){await env.DB.prepare("SELECT ip_hash FROM chat_rate_limits LIMIT 1").first();chatRateLimitReady=true;}}catch(_){}
+  const ready=!!(dbReady&&ordersReady&&paymentSchemaReady&&chatRateLimitReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
+  return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı, veritabanı tabloları ve ödeme alanları hazır. Kargo ücretsizdir.":"Ödeme için D1 bağlantısı ve tüm migration'lar, iyzico anahtarları ve tamamlanmış yasal bilgilendirme bekleniyor."});
 }
 
 export async function refundOrder(request,env){
