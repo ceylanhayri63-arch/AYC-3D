@@ -33,7 +33,7 @@ function parseBuyerName(full){
   if(p.length<2) return null;
   return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
 }
-async function finalizePaidOrder(db,order,paymentId){
+export async function finalizePaidOrder(db,order,paymentId){
   if(["paid","processing","shipped","delivered"].includes(order.status))return "paid";
   let lines;
   try{lines=JSON.parse(order.items_json||"[]");}catch{return "review";}
@@ -52,7 +52,7 @@ async function finalizePaidOrder(db,order,paymentId){
   await db.prepare("UPDATE orders SET status='payment_review',payment_id=? WHERE id=? AND status IN ('pending','payment_review')").bind(String(paymentId||""),order.id).run();
   return "review";
 }
-async function buildTotals(db,items){
+export async function buildTotals(db,items){
   if(!Array.isArray(items)||!items.length||items.length>30) throw new Error("Sepet bilgisi geçersiz.");
   const quantities=new Map();
   for(const row of items){
@@ -75,6 +75,15 @@ async function buildTotals(db,items){
   const discountKurus=Math.round(subtotalKurus*rate),totalKurus=subtotalKurus-discountKurus;
   return {count,subtotal:subtotalKurus/100,discount:discountKurus/100,total:totalKurus/100,subtotalKurus,discountKurus,totalKurus,lines};
 }
+export function buildBasketItems(totals){
+  let remainingDiscount=totals.discountKurus;
+  return totals.lines.map((x,index)=>{
+    const gross=x.priceKurus*x.qty;
+    const share=index===totals.lines.length-1?remainingDiscount:Math.floor(totals.discountKurus*gross/totals.subtotalKurus);
+    remainingDiscount-=share;
+    return {id:x.id,name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money((gross-share)/100)};
+  });
+}
 export async function createPayment(request,env){
   if(request.method!=="POST") return json({error:"Yalnızca POST."},405);
   if(!env.DB) return json({error:"Sipariş veritabanı henüz bağlanmadı."},503);
@@ -96,15 +105,7 @@ export async function createPayment(request,env){
       callbackUrl:origin+"/api/payment/callback",
       buyer:{id:orderId,name:buyerName.name,surname:buyerName.surname,identityNumber:identity,email,gsmNumber:phone,registrationAddress:address,city,country:"Turkey",zipCode:addressObj.zipCode,ip:request.headers.get("CF-Connecting-IP")||"127.0.0.1"},
       shippingAddress:addressObj,billingAddress:addressObj,
-      basketItems:(()=>{
-        let remainingDiscount=totals.discountKurus;
-        return totals.lines.map((x,index)=>{
-          const gross=x.priceKurus*x.qty;
-          const share=index===totals.lines.length-1?remainingDiscount:Math.floor(totals.discountKurus*gross/totals.subtotalKurus);
-          remainingDiscount-=share;
-          return {id:x.id,name:x.name,category1:"3D Baskı Ürünleri",itemType:"PHYSICAL",price:money((gross-share)/100)};
-        });
-      })()
+      basketItems:buildBasketItems(totals)
     };
     if(shipping>0) iyziBody.basketItems.push({id:"KARGO",name:"Kargo",category1:"Teslimat",itemType:"VIRTUAL",price:money(shipping)});
     await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
