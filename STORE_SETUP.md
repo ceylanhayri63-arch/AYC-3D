@@ -52,14 +52,23 @@ Resmî belgeler:
 - Kimlik doğrulama: https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth
 - Webhook: https://docs.iyzico.com/ek-servisler/webhook
 
+## İş kuralları
+
+- Kargo müşteriye ücretsizdir; ödeme API'si kargo tutarını sıfır olarak kaydeder.
+- 10–50 toplam adet arası %10 indirim; 9 ve altında indirim yok; 50 üzeri otomatik indirim yoktur.
+- Ürün fiyatları sunucuda D1'den okunur; tarayıcıdan gelen fiyat kabul edilmez.
+- Yönetim paneli bir siparişi elle "ödendi" veya "iade edildi" yapamaz. Ödeme, iyzico doğrulamasından geçmelidir.
+- iyzico HPP V3 webhook imzası `secret + eventType + iyziPaymentId + token + conversationId + status` sırasıyla doğrulanır.
+- Checkout, `AYC_LEGAL_READY=true` olmadan açılmaz.
+
 ## İlk kurulum sonrası testler
 
 - D1 ürün API'si 26 ürünü döndürüyor mu?
 - Yönetim ekranı \`/admin.html\` doğru yönetici anahtarıyla açılıyor mu?
 - Ürün fiyatı ve stok değişikliği mağazada görünüyor mu?
 - Fiyatı 0 olan ürün ödeme adımını engelleyip teklif kanalına yönlendiriyor mu?
-- 1–10 adet indirim almıyor mu?
-- 11–50 adet karışık ürün toplamında %10 indirim alıyor mu?
+- 1–9 adet indirim almıyor mu?
+- 10–50 adet karışık ürün toplamında %10 indirim alıyor mu?
 - 51+ adette otomatik indirim olmuyor mu?
 - Tarayıcıdan gönderilen sahte fiyat yerine sunucu fiyatı kullanılıyor mu?
 - Ödeme callback'i sorgulanmadan sipariş ödenmiş sayılmıyor mu?
@@ -69,7 +78,7 @@ Resmî belgeler:
 
 Bu ilk sürümde yönetim paneli ve API iskeleti oluşturuldu; aşağıdaki işler canlı kullanım öncesinde ayrıca tamamlanıp test edilmelidir:
 - D1 bağlantısı ve şema/seed çalıştırılması.
-- Ödeme başarılı olduğunda stok düşümünün tek seferlik/idempotent uygulanması.
+- Ödeme başarılı olduğunda, stok takibi açılmış ürünlerde stok düşümünün tek seferlik/idempotent uygulanması.
 - Kargo firması API entegrasyonu, otomatik etiket ve takip numarası.
 - Müşteri hesabı, parola sıfırlama ve sipariş geçmişi.
 - Kupon/indirim kodu, e-posta/SMS bildirimleri.
