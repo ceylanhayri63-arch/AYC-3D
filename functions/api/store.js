@@ -24,7 +24,7 @@ export async function adminApi(request,env){
   const [orders,products,paid]=await Promise.all([
    env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first(),
    env.DB.prepare("SELECT COUNT(*) AS count FROM products").first(),
-   env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='paid'").first()
+   env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status IN ('paid','processing','shipped','delivered')").first()
   ]);
   return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueTL:paid?.revenue||0});
  }
