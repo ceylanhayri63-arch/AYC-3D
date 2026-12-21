@@ -1,7 +1,7 @@
 const headers={"Cache-Control":"no-store"};
 const reply=(data,status=200)=>Response.json(data,{status,headers});
 const str=(v,n=200)=>String(v??"").trim().slice(0,n);
-async function readStoreSettings(db){const rows=await db.prepare("SELECT setting_key,setting_value FROM store_settings").all();const values=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));return {discountEnabled:values.discount_enabled!=="0",discountMinQty:Number(values.discount_min_qty??10),discountMaxQty:Number(values.discount_max_qty??50),discountPercent:Number(values.discount_percent??10),freeShipping:true};}
+async function readStoreSettings(db){try{const rows=await db.prepare("SELECT setting_key,setting_value FROM store_settings").all();const values=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));return {discountEnabled:values.discount_enabled!=="0",discountMinQty:Number(values.discount_min_qty??10),discountMaxQty:Number(values.discount_max_qty??50),discountPercent:Number(values.discount_percent??10),freeShipping:true};}catch(_){return {discountEnabled:true,discountMinQty:10,discountMaxQty:50,discountPercent:10,freeShipping:true};}}
 export async function requireAdmin(request,env){
  const token=env.ADMIN_TOKEN;
  const auth=request.headers.get("Authorization")||"";
