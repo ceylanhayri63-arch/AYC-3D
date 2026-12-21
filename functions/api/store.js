@@ -47,8 +47,8 @@ export async function adminApi(request,env){
   let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
   const id=str(b.id,80),status=str(b.status,30);
   if(!id||!["pending","processing","shipped","delivered","cancelled","payment_review"].includes(status))return reply({error:"Sipariş durumu geçersiz. Ödendi ve iade edildi durumları yalnızca doğrulanmış ödeme/iade işlemleriyle değiştirilebilir."},400);
-  const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status!='paid'").bind(status,id).run();
-  if(!result.meta?.changes)return reply({error:"Sipariş bulunamadı veya ödeme tamamlandı. Ödeme durumunu elle değiştiremezsiniz."},409);
+  const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status,id).run();
+  if(!result.meta?.changes)return reply({error:"Sipariş bulunamadı."},404);
   return reply({ok:true});
  }
  return reply({error:"Yönetim API adresi bulunamadı."},404);
