@@ -1,5 +1,5 @@
 import { onRequestPost } from "./functions/api/chat.js";
-import { createPayment, paymentCallback, paymentWebhook, paymentStatus } from "./functions/api/payment.js";
+import { createPayment, paymentCallback, paymentWebhook, paymentStatus, refundOrder } from "./functions/api/payment.js";
 import { products, adminApi, orderStatus } from "./functions/api/store.js";
 
 export default {
@@ -8,6 +8,7 @@ export default {
 
     if (url.pathname === "/api/products") return products(request, env);
     if (url.pathname === "/api/order/status") return orderStatus(request, env);
+    if (url.pathname === "/api/admin/orders/refund") return refundOrder(request, env);
     if (url.pathname.startsWith("/api/admin/")) return adminApi(request, env);
     if (url.pathname === "/api/payment/status") return paymentStatus(request, env);
     if (url.pathname === "/api/payment/create") return createPayment(request, env);
