@@ -33,8 +33,20 @@
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error || "Ödeme başlatılamadı.");
-      if (!data.paymentPageUrl) throw new Error("Ödeme sayfası bağlantısı alınamadı.");
-      location.href = data.paymentPageUrl;
+      if (data.paymentPageUrl) {
+        location.href = data.paymentPageUrl;
+        return;
+      }
+      if (data.checkoutFormContent) {
+        const binary = atob(data.checkoutFormContent);
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        const checkoutHtml = new TextDecoder().decode(bytes);
+        document.open();
+        document.write(checkoutHtml);
+        document.close();
+        return;
+      }
+      throw new Error("iyzico ödeme sayfası bağlantısı veya form içeriği alınamadı.");
     } catch (error) {
       if (status) status.textContent = error.message;
       pay.disabled = false;
