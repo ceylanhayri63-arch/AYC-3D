@@ -25,3 +25,5 @@ INSERT OR IGNORE INTO store_settings(setting_key,setting_value,updated_at) VALUE
  ('discount_max_qty','50',datetime('now')),
  ('discount_percent','10',datetime('now')),
  ('free_shipping','1',datetime('now'));
+
+ALTER TABLE orders ADD COLUMN customer_id TEXT REFERENCES customers(id);
