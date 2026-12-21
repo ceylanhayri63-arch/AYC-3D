@@ -1,6 +1,6 @@
 const headers={"Cache-Control":"no-store"};
 const reply=(data,status=200)=>Response.json(data,{status,headers});
-const str=(v,n=200)=>String(v??"").trim().slice(0,n);
+const str=(v,n=200)=>String(v??"").trim().slice(0,n);\nasync function readStoreSettings(db){const rows=await db.prepare("SELECT setting_key,setting_value FROM store_settings").all();const values=Object.fromEntries((rows.results||[]).map(x=>[x.setting_key,x.setting_value]));return {discountEnabled:values.discount_enabled!=="0",discountMinQty:Number(values.discount_min_qty??10),discountMaxQty:Number(values.discount_max_qty??50),discountPercent:Number(values.discount_percent??10),freeShipping:true};}
 export async function requireAdmin(request,env){
  const token=env.ADMIN_TOKEN;
  const auth=request.headers.get("Authorization")||"";
@@ -19,7 +19,7 @@ export async function products(request,env){
 export async function adminApi(request,env){
  if(!env.DB)return reply({error:"D1 veritabanı bağlantısı yapılmamış."},503);
  if(!await requireAdmin(request,env))return reply({error:"Yönetici girişi gerekli."},401);
- const url=new URL(request.url),path=url.pathname;
+ const url=new URL(request.url),path=url.pathname;\n if(request.method==="GET"&&path==="/api/admin/settings"){const settings=await readStoreSettings(env.DB);return reply({settings});}\n if(request.method==="PUT"&&path==="/api/admin/settings"){let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}const min=Number(b.discountMinQty),max=Number(b.discountMaxQty),percent=Number(b.discountPercent),enabled=b.discountEnabled===true;if(!Number.isInteger(min)||min<1||min>500||!Number.isInteger(max)||max<min||max>500||!Number.isFinite(percent)||percent<0||percent>80)return reply({error:"İndirim ayarları geçersiz. Adet sınırları 1–500, indirim oranı 0–80 olmalı."},400);const now=new Date().toISOString();await env.DB.batch([env.DB.prepare("INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES(?,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=excluded.updated_at").bind("discount_enabled",enabled?"1":"0",now),env.DB.prepare("INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES(?,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=excluded.updated_at").bind("discount_min_qty",String(min),now),env.DB.prepare("INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES(?,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=excluded.updated_at").bind("discount_max_qty",String(max),now),env.DB.prepare("INSERT INTO store_settings(setting_key,setting_value,updated_at) VALUES(?,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=excluded.updated_at").bind("discount_percent",String(percent),now)]);return reply({ok:true,settings:{discountEnabled:enabled,discountMinQty:min,discountMaxQty:max,discountPercent:percent,freeShipping:true}});}
  if(request.method==="GET"&&path==="/api/admin/summary"){
   const [orders,products,paid]=await Promise.all([
    env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first(),
