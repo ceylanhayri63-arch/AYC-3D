@@ -48,8 +48,9 @@ export async function adminApi(request,env){
   let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
   const id=str(b.id,80),status=str(b.status,30);
   if(!id||!["pending","processing","shipped","delivered","cancelled","payment_review"].includes(status))return reply({error:"Sipariş durumu geçersiz. Ödendi ve iade edildi durumları yalnızca doğrulanmış ödeme/iade işlemleriyle değiştirilebilir."},400);
-  const current=await env.DB.prepare("SELECT status FROM orders WHERE id=?").bind(id).first();
+  const current=await env.DB.prepare("SELECT status,payment_id FROM orders WHERE id=?").bind(id).first();
   if(!current)return reply({error:"Sipariş bulunamadı."},404);
+  if(current.status==="payment_review"&&current.payment_id)return reply({error:"Bu siparişte ödeme alınmış görünüyor. İptal/iade işlemi iyzico üzerinden doğrulanmadan durum değiştirilemez."},409);
   const transitions={
    pending:["cancelled","payment_review"],
    payment_review:["pending","cancelled"],
