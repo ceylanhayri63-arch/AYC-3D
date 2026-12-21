@@ -163,7 +163,7 @@ export async function paymentWebhook(request,env){
       if(order){
         const result=await iyziRequest(env,API_PATH_RETRIEVE,{locale:"tr",conversationId:order.id,token});
         if(result.status==="success"&&result.paymentStatus==="SUCCESS"&&result.fraudStatus===1&&Math.round(Number(result.paidPrice)*100)===Math.round(Number(order.total)*100)){
-          const finalized=await finalizePaidOrder(env.DB,order,result.paymentId);
+          const finalized=await finalizePaidOrder(env.DB,order,result.paymentId,result.itemTransactions);
           if(finalized!=="paid")return new Response("stock review",{status:503});
         }
       }
