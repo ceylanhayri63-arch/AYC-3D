@@ -1,3 +1,4 @@
+import { requireAdmin } from "./store.js";
 const API_PATH_INIT = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
 const API_PATH_RETRIEVE = "/payment/iyzipos/checkoutform/auth/ecom/detail";
 const json = (data, status=200) => Response.json(data, {status, headers:{"Cache-Control":"no-store"}});
@@ -33,23 +34,35 @@ function parseBuyerName(full){
   if(p.length<2) return null;
   return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
 }
-export async function finalizePaidOrder(db,order,paymentId){
+export async function finalizePaidOrder(db,order,paymentId,paymentItems=[]){
   if(["paid","processing","shipped","delivered"].includes(order.status))return "paid";
   let lines;
-  try{lines=JSON.parse(order.items_json||"[]");}catch{return "review";}
-  if(!Array.isArray(lines))return "review";
+  try{lines=JSON.parse(order.items_json||"[]");}catch{lines=[];}
+  const safePaymentItems=Array.isArray(paymentItems)?paymentItems.map(item=>({
+    itemId:clean(item?.itemId,100),
+    paymentTransactionId:clean(item?.paymentTransactionId,100),
+    paidPrice:Number(item?.paidPrice)
+  })): [];
+  const validPaymentItems=safePaymentItems.length>0&&safePaymentItems.length<=30&&safePaymentItems.every(item=>item.itemId&&item.paymentTransactionId&&Number.isFinite(item.paidPrice)&&item.paidPrice>0);
+  if(!Array.isArray(lines)||!lines.length||!validPaymentItems){
+    await db.prepare("UPDATE orders SET status='payment_review',payment_id=?,payment_items_json=? WHERE id=? AND status IN ('pending','payment_review')")
+      .bind(String(paymentId||""),JSON.stringify(safePaymentItems),order.id).run();
+    return "review";
+  }
   const paidAt=new Date().toISOString()+"#"+crypto.randomUUID();
+  const paymentItemsJson=JSON.stringify(safePaymentItems);
   const guards=lines.map(()=> "AND NOT EXISTS (SELECT 1 FROM products WHERE id=? AND track_stock=1 AND stock<?)").join(" ");
   const guardBindings=lines.flatMap(line=>[line.id,Number(line.qty)]);
-  const claim=db.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=? AND status IN ('pending','payment_review') "+guards+" RETURNING id")
-    .bind(String(paymentId||""),paidAt,order.id,...guardBindings);
+  const claim=db.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=?,payment_items_json=? WHERE id=? AND status IN ('pending','payment_review') "+guards+" RETURNING id")
+    .bind(String(paymentId||""),paidAt,paymentItemsJson,order.id,...guardBindings);
   const stockUpdates=lines.map(line=>db.prepare("UPDATE products SET stock=stock-? WHERE id=? AND track_stock=1 AND stock>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='paid' AND paid_at=?)")
     .bind(Number(line.qty),String(line.id),Number(line.qty),order.id,paidAt));
   const results=await db.batch([claim,...stockUpdates]);
   if(results[0]?.meta?.changes)return "paid";
   const current=await db.prepare("SELECT status FROM orders WHERE id=?").bind(order.id).first();
   if(["paid","processing","shipped","delivered"].includes(current?.status))return "paid";
-  await db.prepare("UPDATE orders SET status='payment_review',payment_id=? WHERE id=? AND status IN ('pending','payment_review')").bind(String(paymentId||""),order.id).run();
+  await db.prepare("UPDATE orders SET status='payment_review',payment_id=?,payment_items_json=? WHERE id=? AND status IN ('pending','payment_review')")
+    .bind(String(paymentId||""),paymentItemsJson,order.id).run();
   return "review";
 }
 export async function buildTotals(db,items){
@@ -128,7 +141,7 @@ export async function paymentCallback(request,env){
     const paid=Math.round(Number(result.paidPrice)*100);
     const expected=Math.round(Number(order.total)*100);
     if(result.paymentStatus==="SUCCESS"&&result.status==="success"&&result.fraudStatus===1&&paid===expected){
-      const finalized=await finalizePaidOrder(env.DB,order,result.paymentId);
+      const finalized=await finalizePaidOrder(env.DB,order,result.paymentId,result.itemTransactions);
       if(finalized!=="paid")return html("Ödeme kontrol ediliyor","Ödemeniz iyzico tarafından alındı; ancak stok uygunluğu kontrol ediliyor. Lütfen tekrar ödeme yapmayın. Sipariş numaranız: "+order.id);
       return html("Ödeme başarılı","Ödemeniz doğrulandı. Sipariş numaranız: "+order.id+". Sipariş ayrıntıları için AYC 3D ekibi sizinle iletişime geçecektir.");
     }
