@@ -35,7 +35,7 @@ export async function customerAuth(request,env){
  }
  if(request.method==="POST"&&path==="/api/customer/logout"){
   const token=cookieValue(request);if(token)await env.DB.prepare("DELETE FROM customer_sessions WHERE token_hash=?").bind(await digest(token)).run();
-  return reply({ok:true},{headers:{"Set-Cookie":setCookie("",0)}});
+  return reply({ok:true},200,{"Set-Cookie":setCookie("",0)});
  }
  if(request.method!=="POST")return reply({error:"Yöntem desteklenmiyor."},405);
  let b;try{b=await request.json();}catch{return reply({error:"Geçersiz istek."},400);}
@@ -55,5 +55,5 @@ export async function customerAuth(request,env){
  }else return reply({error:"Adres bulunamadı."},404);
  const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),now=new Date(),expires=new Date(now.getTime()+30*86400000).toISOString();
  await env.DB.prepare("INSERT INTO customer_sessions(token_hash,customer_id,expires_at,created_at) VALUES(?,?,?,?)").bind(tokenHash,customer.id,expires,now.toISOString()).run();
- return reply({ok:true,customer:{name:customer.name,email:customer.email,phone:customer.phone}},{headers:{"Set-Cookie":setCookie(token,30*86400)}});
+ return reply({ok:true,customer:{name:customer.name,email:customer.email,phone:customer.phone}},200,{"Set-Cookie":setCookie(token,30*86400)});
 }
