@@ -34,7 +34,7 @@ function parseBuyerName(full){
   return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
 }
 async function finalizePaidOrder(db,order,paymentId){
-  if(order.status==="paid")return "paid";
+  if(["paid","processing","shipped","delivered"].includes(order.status))return "paid";
   let lines;
   try{lines=JSON.parse(order.items_json||"[]");}catch{return "review";}
   if(!Array.isArray(lines))return "review";
@@ -48,7 +48,7 @@ async function finalizePaidOrder(db,order,paymentId){
   const results=await db.batch([claim,...stockUpdates]);
   if(results[0]?.meta?.changes)return "paid";
   const current=await db.prepare("SELECT status FROM orders WHERE id=?").bind(order.id).first();
-  if(current?.status==="paid")return "paid";
+  if(["paid","processing","shipped","delivered"].includes(current?.status))return "paid";
   await db.prepare("UPDATE orders SET status='payment_review' WHERE id=? AND status IN ('pending','payment_review')").bind(order.id).run();
   return "review";
 }
