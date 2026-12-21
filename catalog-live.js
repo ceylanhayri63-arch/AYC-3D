@@ -32,7 +32,7 @@
         const description = card.querySelector(".product-info p");
         if (description && product.description) description.textContent = product.description;
       });
-      window.dispatchEvent(new CustomEvent("ayc:catalog-updated", {detail:{prices}}));
+      window.dispatchEvent(new CustomEvent("ayc:catalog-updated", {detail:{prices,activeNames:[...byName.keys()]}}));
     } catch (error) {
       /* Static catalogue remains available when the database is temporarily unavailable. */
     }
