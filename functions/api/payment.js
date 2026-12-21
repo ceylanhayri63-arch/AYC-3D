@@ -33,6 +33,25 @@ function parseBuyerName(full){
   if(p.length<2) return null;
   return {name:p.slice(0,-1).join(" "),surname:p.at(-1)};
 }
+async function finalizePaidOrder(db,order,paymentId){
+  if(order.status==="paid")return "paid";
+  let lines;
+  try{lines=JSON.parse(order.items_json||"[]");}catch{return "review";}
+  if(!Array.isArray(lines))return "review";
+  const paidAt=new Date().toISOString()+"#"+crypto.randomUUID();
+  const guards=lines.map(()=> "AND NOT EXISTS (SELECT 1 FROM products WHERE id=? AND track_stock=1 AND stock<?)").join(" ");
+  const guardBindings=lines.flatMap(line=>[line.id,Number(line.qty)]);
+  const claim=db.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=? AND status IN ('pending','payment_review') "+guards+" RETURNING id")
+    .bind(String(paymentId||""),paidAt,order.id,...guardBindings);
+  const stockUpdates=lines.map(line=>db.prepare("UPDATE products SET stock=stock-? WHERE id=? AND track_stock=1 AND stock>=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='paid' AND paid_at=?)")
+    .bind(Number(line.qty),String(line.id),Number(line.qty),order.id,paidAt));
+  const results=await db.batch([claim,...stockUpdates]);
+  if(results[0]?.meta?.changes)return "paid";
+  const current=await db.prepare("SELECT status FROM orders WHERE id=?").bind(order.id).first();
+  if(current?.status==="paid")return "paid";
+  await db.prepare("UPDATE orders SET status='payment_review' WHERE id=? AND status IN ('pending','payment_review')").bind(order.id).run();
+  return "review";
+}
 async function buildTotals(db,items){
   if(!Array.isArray(items)||!items.length||items.length>30) throw new Error("Sepet bilgisi geçersiz.");
   const quantities=new Map();
@@ -93,13 +112,14 @@ export async function paymentCallback(request,env){
   try{
     const form=await request.formData(),token=clean(form.get("token"),200);
     if(!token) return html("Ödeme doğrulanamadı","Ödeme belirteci alınamadı. Lütfen ekibimizle iletişime geçin.");
-    const order=await env.DB.prepare("SELECT id,total FROM orders WHERE iyzico_token=?").bind(token).first();
+    const order=await env.DB.prepare("SELECT id,total,items_json,status FROM orders WHERE iyzico_token=?").bind(token).first();
     if(!order) return html("Sipariş bulunamadı","Ödeme kaydı eşleştirilemedi. Lütfen ekibimizle iletişime geçin.");
     const result=await iyziRequest(env,API_PATH_RETRIEVE,{locale:"tr",conversationId:order.id,token});
     const paid=Math.round(Number(result.paidPrice)*100);
     const expected=Math.round(Number(order.total)*100);
     if(result.paymentStatus==="SUCCESS"&&result.status==="success"&&result.fraudStatus===1&&paid===expected){
-      await env.DB.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(String(result.paymentId||""),new Date().toISOString(),order.id).run();
+      const finalized=await finalizePaidOrder(env.DB,order,result.paymentId);
+      if(finalized!=="paid")return html("Ödeme kontrol ediliyor","Ödemeniz iyzico tarafından alındı; ancak stok uygunluğu kontrol ediliyor. Lütfen tekrar ödeme yapmayın. Sipariş numaranız: "+order.id);
       return html("Ödeme başarılı","Ödemeniz doğrulandı. Sipariş numaranız: "+order.id+". Sipariş ayrıntıları için AYC 3D ekibi sizinle iletişime geçecektir.");
     }
     await env.DB.prepare("UPDATE orders SET status='payment_review' WHERE id=?").bind(order.id).run();
@@ -116,11 +136,11 @@ export async function paymentWebhook(request,env){
     const expected=await hmacHex(env.IYZICO_SECRET_KEY,raw);
     if(!header||!token||!orderId||!paymentId||!constantTimeEqual(header,expected)) return new Response("invalid signature",{status:401});
     if(token){
-      const order=await env.DB.prepare("SELECT id,total FROM orders WHERE iyzico_token=?").bind(token).first();
+      const order=await env.DB.prepare("SELECT id,total,items_json,status FROM orders WHERE iyzico_token=?").bind(token).first();
       if(order){
         const result=await iyziRequest(env,API_PATH_RETRIEVE,{locale:"tr",conversationId:order.id,token});
         if(result.status==="success"&&result.paymentStatus==="SUCCESS"&&result.fraudStatus===1&&Math.round(Number(result.paidPrice)*100)===Math.round(Number(order.total)*100)){
-          await env.DB.prepare("UPDATE orders SET status='paid',payment_id=?,paid_at=? WHERE id=?").bind(String(result.paymentId||""),new Date().toISOString(),order.id).run();
+          await finalizePaidOrder(env.DB,order,result.paymentId);
         }
       }
     }
