@@ -29,7 +29,7 @@ export async function adminApi(request,env){
   return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueTL:paid?.revenue||0});
  }
  if(request.method==="GET"&&path==="/api/admin/orders"){
-  const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,payment_id,refund_status,refunded_total,refunded_at,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
+  const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,payment_id,refund_status,refunded_total,refunded_at,shipping_company,tracking_number,tracking_url,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
   return reply({orders:rows.results||[]});
  }
  if(request.method==="GET"&&path==="/api/admin/products"){
@@ -43,6 +43,18 @@ export async function adminApi(request,env){
   await env.DB.prepare("UPDATE products SET name=?,description=?,category=?,price_kurus=?,stock=?,active=?,track_stock=?,updated_at=? WHERE id=?")
    .bind(name,description,category,price,stock,active,track,new Date().toISOString(),id).run();
   return reply({ok:true});
+ }
+ if(request.method==="PATCH"&&path.startsWith("/api/admin/orders/")&&path.endsWith("/shipping")){
+  let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
+  const id=str(path.split("/")[4],80),company=str(b.company,80),trackingNumber=str(b.trackingNumber,100),trackingUrl=str(b.trackingUrl,500);
+  if(!id||(!company&&trackingNumber)||(trackingUrl&&!/^https:\/\//i.test(trackingUrl)))return reply({error:"Kargo firması, takip numarası veya HTTPS takip bağlantısı geçersiz."},400);
+  const current=await env.DB.prepare("SELECT status FROM orders WHERE id=?").bind(id).first();
+  if(!current)return reply({error:"Sipariş bulunamadı."},404);
+  if(!["processing","shipped"].includes(current.status))return reply({error:"Kargo bilgisi yalnızca hazırlanan veya kargoya verilen siparişlerde değiştirilebilir."},409);
+  const result=await env.DB.prepare("UPDATE orders SET shipping_company=?,tracking_number=?,tracking_url=?,status=CASE WHEN ?<>'' AND status='processing' THEN 'shipped' ELSE status END WHERE id=? AND status IN ('processing','shipped')")
+    .bind(company,trackingNumber,trackingUrl,trackingNumber,id).run();
+  if(!result.meta?.changes)return reply({error:"Sipariş aynı anda güncellendi. Sayfayı yenileyin."},409);
+  return reply({ok:true,status:trackingNumber&&current.status==="processing"?"shipped":current.status});
  }
  if(request.method==="POST"&&path==="/api/admin/orders/status"){
   let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
@@ -73,7 +85,7 @@ export async function orderStatus(request,env){
  if(!env.DB)return reply({error:"Sipariş sistemi henüz etkin değil."},503);
  const url=new URL(request.url),id=str(url.searchParams.get("order"),80),email=str(url.searchParams.get("email"),120).toLowerCase();
  if(!/^[0-9a-f-]{36}$/i.test(id)||!/^\S+@\S+\.\S+$/.test(email))return reply({error:"Sipariş numarası veya e-posta geçersiz."},400);
- const row=await env.DB.prepare("SELECT id,status,customer_email,items_json,total,created_at,paid_at FROM orders WHERE id=? AND lower(customer_email)=?").bind(id,email).first();
+ const row=await env.DB.prepare("SELECT id,status,customer_email,items_json,total,shipping_company,tracking_number,tracking_url,created_at,paid_at FROM orders WHERE id=? AND lower(customer_email)=?").bind(id,email).first();
  if(!row)return reply({error:"Bu bilgilerle eşleşen sipariş bulunamadı."},404);
- return reply({order:{id:row.id,status:row.status,items:JSON.parse(row.items_json||"[]"),total:row.total,createdAt:row.created_at,paidAt:row.paid_at}});
+ return reply({order:{id:row.id,status:row.status,items:JSON.parse(row.items_json||"[]"),total:row.total,createdAt:row.created_at,paidAt:row.paid_at,shippingCompany:row.shipping_company,trackingNumber:row.tracking_number,trackingUrl:row.tracking_url}});
 }
