@@ -30,7 +30,7 @@ export async function customerAuth(request,env){
  }
  if(request.method==="GET"&&path==="/api/customer/orders"){
   const c=await currentCustomer(request,env);if(!c)return reply({error:"Müşteri girişi gerekli."},401);
-  const rows=await env.DB.prepare("SELECT id,status,items_json,total,created_at,paid_at,shipping_company,tracking_number,tracking_url FROM orders undefined").bind(c.id).all();
+  const rows=await env.DB.prepare("SELECT id,status,items_json,total,created_at,paid_at,shipping_company,tracking_number,tracking_url FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all();
   return reply({orders:rows.results||[]});
  }
  if(request.method==="POST"&&path==="/api/customer/logout"){
