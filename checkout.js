@@ -19,6 +19,11 @@
     const city = document.getElementById("checkout-location")?.value.trim() || "";
     const address = document.getElementById("checkout-address")?.value.trim() || "";
     const identityNumber = document.getElementById("checkout-identity")?.value.replace(/[^0-9]/g, "") || "";
+    const quoteOnly = cart.some(([, item]) => !Number.isFinite(Number(item?.price)) || Number(item.price) <= 0);
+    if (quoteOnly) {
+      if (status) status.textContent = "Sepetinizde fiyatı henüz belirlenmemiş ürün var. Kartla ödeme için bu ürünü kaldırın veya WhatsApp'tan teklif isteyin. Kargo ücretsizdir.";
+      return;
+    }
     if (!items.length || !name || !phone || !email || !city || address.length < 10 || identityNumber.length !== 11) {
       if (status) status.textContent = "Sepet, ad soyad, telefon, e-posta, il, açık adres ve 11 haneli kimlik numarası gereklidir.";
       return;
