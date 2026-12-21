@@ -38,6 +38,7 @@ export async function customerAuth(request,env){
   return reply({ok:true},200,{"Set-Cookie":setCookie("",0)});
  }
  if(request.method!=="POST")return reply({error:"Yöntem desteklenmiyor."},405);
+ if(path==="/api/customer/login"||path==="/api/customer/register"){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const ipHash=await digest(ip);const now=Math.floor(Date.now()/1000);const limit=await env.DB.prepare("INSERT INTO customer_auth_limits(ip_hash,window_start,attempts) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start<? THEN 1 ELSE attempts+1 END,window_start=CASE WHEN window_start<? THEN excluded.window_start ELSE window_start END RETURNING attempts").bind(ipHash,now,now-900,now-900).first();if(Number(limit?.attempts)>12)return reply({error:"Çok fazla giriş denemesi. 15 dakika sonra tekrar deneyin."},429);}
  let b;try{b=await request.json();}catch{return reply({error:"Geçersiz istek."},400);}
  const email=clean(b.email,160).toLowerCase(),password=String(b.password||""),name=clean(b.name,120),phone=clean(b.phone,30);
  let customer;
