@@ -7,7 +7,8 @@
 - \`/api/payment/callback\`: iyzico token'ını sunucudan sorgular; yalnızca başarılı ve fraudStatus=1 işlemi ödenmiş sayar.
 - \`/api/payment/webhook\`: iyzico V3 imzasını doğrular ve ödeme sonucunu tekrar sorgular.
 - \`/api/admin/*\`: ADMIN_TOKEN ile korunan ürün, stok, sipariş ve özet yönetim API'leri.
-- \`/admin.html\`: yönetim ekranı.
+- \`/admin.html\`: yönetici girişi, ürün/fiyat/stok/sipariş yönetimi ve indirim ayarları.
+- \`/account.html\`: müşteri kayıt/giriş, yalnızca kendi hesabına bağlı sipariş geçmişi ve kargo takibi.
 - \`schema.sql\`: D1 tablo şeması.
 - \`seed.sql\`: mevcut 26 ürünün ilk katalog kaydı. Yalnızca dört doğrulanmış fiyat tanımlıdır; diğerleri teklif ürünüdür.
 - \`checkout.js\`: sepetten güvenli ödeme sağlayıcısına yönlendirme.
@@ -70,7 +71,7 @@ iyzico Merchant Panel'de webhook adresi `https://<site-domain>/api/payment/webho
 
 ## Veritabanı kurulumu
 
-İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql`, `migrations/0003_payment_refund_tracking.sql` ve `migrations/0004_shipping_tracking.sql` ve `migrations/0005_customer_accounts_and_store_settings.sql` dosyaları çalıştırılmalıdır. Bu migration'lar sohbet hız sınırını, iyzico ödeme kırılımlarını/iade kayıtlarını ve kargo takip alanlarını ekler.
+İlk kurulumda `schema.sql` dosyasının tamamı Cloudflare D1 üzerinde çalıştırılmalıdır. Mevcut D1 veritabanında yükseltme yaparken sırasıyla `migrations/0002_chat_rate_limits.sql`, `migrations/0003_payment_refund_tracking.sql` ve `migrations/0004_shipping_tracking.sql` ve `migrations/0005_customer_accounts_and_store_settings.sql` dosyaları çalıştırılmalıdır. Bu migration'lar sohbet hız sınırını, iyzico ödeme kırılımlarını/iade kayıtlarını, kargo takibini, müşteri hesaplarını, oturumları, giriş denemesi sınırını ve fiyat ayarlarını ekler.
 
 ## İş kuralları
 
