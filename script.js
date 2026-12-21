@@ -27,7 +27,7 @@
     });
   }catch(_){/* storage unavailable; start with an empty cart */}
   const fmt=n=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(n)+" TL";
-  const discountRate=count=>count>=10&&count<=50?0.10:0;
+  let storeSettings={discountEnabled:true,discountMinQty:10,discountMaxQty:50,discountPercent:10};\n  const discountRate=count=>storeSettings.discountEnabled&&count>=storeSettings.discountMinQty&&count<=storeSettings.discountMaxQty?storeSettings.discountPercent/100:0;
   function renderCart(){
     let count=0,subtotal=0;
     if(itemsEl)itemsEl.replaceChildren();
@@ -65,13 +65,13 @@
     const subtotalEl=document.querySelector("#order-subtotal");
     if(subtotalEl)subtotalEl.textContent=fmt(subtotal);
     const discountNote=document.querySelector("#order-discount-note");
-    if(discountNote)discountNote.textContent=count>50?"50 adedi aşan siparişlerde otomatik indirim uygulanmaz. Özel indirim talebiniz varsa bizimle görüşün.":count>=10?"10–50 adet arası siparişlerde fiyatı belli ürünlere %10 indirim uygulandı.":"9 adet ve altında indirim uygulanmaz.";
+    if(discountNote)discountNote.textContent=count>storeSettings.discountMaxQty?"İndirim üst sınırı aşıldı; özel teklif için bizimle görüşün.":count>=storeSettings.discountMinQty&&discount>0?storeSettings.discountMinQty+"–"+storeSettings.discountMaxQty+" adet arası %"+storeSettings.discountPercent+" indirim uygulandı.":storeSettings.discountMinQty+" adedin altında indirim uygulanmaz.";
     if(sendBtn)sendBtn.disabled=!cart.size||!phone;
     if(status)status.textContent=cart.size?"Sepetin hazır. Son kontrolü yapıp WhatsApp'tan teklif isteyebilirsin.":"Sepet boş. Önce ürün ekle.";
     return {count,total,subtotal,discount,rate};
   }
   window.addEventListener("ayc:catalog-updated",event=>{
-    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);
+    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);\n    if(event.detail?.settings)storeSettings=event.detail.settings;
     cart.forEach((item,name)=>{
       if(!activeNames.has(name))cart.delete(name);
       else item.price=Number(prices[name]??item.price);
