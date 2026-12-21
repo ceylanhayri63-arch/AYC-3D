@@ -11,6 +11,7 @@ async function requireAdmin(request,env){
  let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
 }
 export async function products(request,env){
+ if(request.method!=="GET")return reply({error:"Yalnızca GET."},405);
  if(!env.DB)return reply({error:"Ürün veritabanı henüz bağlanmadı."},503);
  const rows=await env.DB.prepare("SELECT id,name,slug,description,category,price_kurus,active,stock,track_stock,updated_at FROM products WHERE active=1 ORDER BY sort_order,id").all();
  return reply({products:rows.results||[]});
