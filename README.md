@@ -71,7 +71,7 @@ Before public launch, configure Cloudflare rate limiting for `POST /api/chat`, t
 - Add verified business contact details, shipping/return terms, privacy notice, and distance-sales disclosures before accepting online orders.
 - No product prices, stock, delivery promises, customer reviews, certificates, or production-capacity claims are fabricated in this starter.
 - `_headers` adds browser security headers to static asset responses. It also marks the temporary workers.dev host as noindex; remove that host-specific noindex rule only after a verified custom domain is connected.
-- This version is a company presentation and inquiry website, not a payment-enabled online store. E-commerce checkout should be added only after product, pricing, shipping, tax, and payment-provider details are confirmed.
+- The repository contains a D1-backed cart and iyzico checkout flow. It is intentionally blocked from accepting payment until legal seller/customer documents are complete and `AYC_LEGAL_READY=true` is explicitly set. Shipping is free in the current business rules.
 
 ## Repository
 
@@ -88,6 +88,6 @@ The repository now includes an initial D1-backed store layer:
 - `checkout.js`: hosted checkout handoff; `catalog-live.js`: database price/stock sync.
 - `yasal-bilgilendirme.html`: legal information draft with fields that must be completed.
 
-**Not yet production-ready:** D1 has to be created and bound as `DB`; schema and seed scripts must be run; `ADMIN_TOKEN`, iyzico keys, and `AYC_SHIPPING_FEE_KURUS` must be configured as Worker secrets/variables. Payment remains unavailable until these are set. See [STORE_SETUP.md](STORE_SETUP.md).
+**Not yet production-ready:** D1 has to be created and bound as `DB`; schema and seed scripts must be run; `ADMIN_TOKEN`, iyzico keys, and the legal-readiness flag must be configured as Worker secrets/variables. Payment remains unavailable until these are set. See [STORE_SETUP.md](STORE_SETUP.md).
 
 The iyzico BuyerCF schema marks `identityNumber` as required. The checkout form therefore asks the customer for it. Confirm the correct data-protection/legal basis and customer notice before production.
