@@ -25,7 +25,7 @@ export async function adminApi(request,env){
    env.DB.prepare("SELECT COUNT(*) AS count FROM products").first(),
    env.DB.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='paid'").first()
   ]);
-  return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueKurus:paid?.revenue||0});
+  return reply({orders:orders?.count||0,products:products?.count||0,paidOrders:paid?.count||0,revenueTL:paid?.revenue||0});
  }
  if(request.method==="GET"&&path==="/api/admin/orders"){
   const rows=await env.DB.prepare("SELECT id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at,paid_at FROM orders ORDER BY created_at DESC LIMIT 200").all();
@@ -46,8 +46,10 @@ export async function adminApi(request,env){
  if(request.method==="POST"&&path==="/api/admin/orders/status"){
   let b;try{b=await request.json()}catch{return reply({error:"Geçersiz JSON."},400)}
   const id=str(b.id,80),status=str(b.status,30);
-  if(!id||!["pending","paid","processing","shipped","delivered","cancelled","refunded","payment_review"].includes(status))return reply({error:"Sipariş durumu geçersiz."},400);
-  await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status,id).run();return reply({ok:true});
+  if(!id||!["pending","processing","shipped","delivered","cancelled","payment_review"].includes(status))return reply({error:"Sipariş durumu geçersiz. Ödendi ve iade edildi durumları yalnızca doğrulanmış ödeme/iade işlemleriyle değiştirilebilir."},400);
+  const result=await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status!='paid'").bind(status,id).run();
+  if(!result.meta?.changes)return reply({error:"Sipariş bulunamadı veya ödeme tamamlandı. Ödeme durumunu elle değiştiremezsiniz."},409);
+  return reply({ok:true});
  }
  return reply({error:"Yönetim API adresi bulunamadı."},404);
 }
