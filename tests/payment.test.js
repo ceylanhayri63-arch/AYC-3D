@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTotals, buildBasketItems, finalizePaidOrder, paymentStatus } from "../functions/api/payment.js";
+import { buildTotals, buildBasketItems, finalizePaidOrder, paymentStatus, refundOrder } from "../functions/api/payment.js";
 import { adminApi, products } from "../functions/api/store.js";
 
 const catalogue = {
@@ -175,4 +175,105 @@ test("payment remains disabled until the legal readiness flag is explicit", asyn
 test("public product API rejects non-GET requests", async () => {
   const response = await products(new Request("https://store.test/api/products", { method: "POST" }), { DB: {} });
   assert.equal(response.status, 405);
+});
+
+function refundDb() {
+  const order = {
+    id: "refund-order",
+    status: "paid",
+    payment_id: "payment-1",
+    total: 10,
+    payment_items_json: JSON.stringify([
+      { itemId: "p1", paymentTransactionId: "tx-1", paidPrice: 6 },
+      { itemId: "p2", paymentTransactionId: "tx-2", paidPrice: 4 }
+    ]),
+    refunds_json: "[]",
+    refund_status: "none",
+    refunded_total: 0
+  };
+  return {
+    order,
+    prepare(sql) {
+      return {
+        sql,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        first: async () => sql.startsWith("SELECT id,status,payment_id") ? order : null,
+        run: async function() {
+          if (sql.startsWith("UPDATE orders SET refund_status='processing'")) {
+            if (!["none", "failed"].includes(order.refund_status)) return { meta: { changes: 0 } };
+            order.refund_status = "processing";
+            order.refunds_json = this.args[0];
+          } else if (sql.startsWith("UPDATE orders SET refunds_json=")) {
+            order.refunds_json = this.args[0];
+            order.refunded_total = this.args[1];
+          } else if (sql.startsWith("UPDATE orders SET refund_status='review'")) {
+            order.refund_status = "review";
+            order.refunds_json = this.args[0];
+            order.refunded_total = this.args[1];
+          } else if (sql.startsWith("UPDATE orders SET status='refunded'")) {
+            order.status = "refunded";
+            order.refund_status = "refunded";
+            order.refunded_total = this.args[0];
+          }
+          return { meta: { changes: 1 } };
+        }
+      };
+    }
+  };
+}
+
+test("admin full refund calls iyzico once per item transaction and records completion", async () => {
+  const db = refundDb();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify({ status: "success", refundHostReference: "mock-refund" }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const request = new Request("https://store.test/api/admin/orders/refund", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "refund-order", reason: "BUYER_REQUEST" })
+    });
+    const response = await refundOrder(request, {
+      DB: db, ADMIN_TOKEN: "test-secret", IYZICO_API_KEY: "test-key", IYZICO_SECRET_KEY: "test-secret"
+    });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 2);
+    assert.equal(db.order.status, "refunded");
+    assert.equal(db.order.refund_status, "refunded");
+    assert.equal(db.order.refunded_total, 10);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("uncertain refund result is locked for reconciliation and cannot be retried automatically", async () => {
+  const db = refundDb();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    throw new Error("simulated network timeout");
+  };
+  try {
+    const makeRequest = () => new Request("https://store.test/api/admin/orders/refund", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "refund-order", reason: "BUYER_REQUEST" })
+    });
+    const env = { DB: db, ADMIN_TOKEN: "test-secret", IYZICO_API_KEY: "test-key", IYZICO_SECRET_KEY: "test-secret" };
+    const first = await refundOrder(makeRequest(), env);
+    assert.equal(first.status, 502);
+    assert.equal(db.order.refund_status, "review");
+    const second = await refundOrder(makeRequest(), env);
+    assert.equal(second.status, 409);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
