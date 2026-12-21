@@ -54,6 +54,28 @@ export async function onRequestPost(context) {
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return Response.json({ error: "Lütfen bir mesaj yazın." }, { status: 400 });
   }
+  if (env.DB) {
+    const clientIp = request.headers.get("CF-Connecting-IP");
+    if (clientIp) {
+      try {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp));
+        const ipHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+        const minute = Math.floor(Date.now() / 60000);
+        const rate = await env.DB.prepare(
+          "INSERT INTO chat_rate_limits (ip_hash,window_minute,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET request_count=CASE WHEN window_minute=excluded.window_minute THEN request_count+1 ELSE 1 END,window_minute=excluded.window_minute RETURNING request_count"
+        ).bind(ipHash, minute).first();
+        if (Number(rate?.request_count || 0) > 20) {
+          return Response.json({ error: "Çok sık mesaj gönderildi. Lütfen bir dakika sonra tekrar deneyin." }, { status: 429, headers: { "Cache-Control": "no-store" } });
+        }
+        if (Number(rate?.request_count || 0) === 1) {
+          await env.DB.prepare("DELETE FROM chat_rate_limits WHERE window_minute < ?").bind(minute - 1440).run();
+        }
+      } catch (error) {
+        console.error("AYC chat rate limit unavailable:", error?.message || String(error));
+        return Response.json({ error: "Sohbet hizmeti geçici olarak kullanılamıyor. Lütfen biraz sonra tekrar deneyin." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+      }
+    }
+  }
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: SYSTEM_PROMPT + "\n\n" + catalogContext }, ...messages],
