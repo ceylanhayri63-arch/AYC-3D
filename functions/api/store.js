@@ -1,7 +1,7 @@
 const headers={"Cache-Control":"no-store"};
 const reply=(data,status=200)=>Response.json(data,{status,headers});
 const str=(v,n=200)=>String(v??"").trim().slice(0,n);
-async function requireAdmin(request,env){
+export async function requireAdmin(request,env){
  const token=env.ADMIN_TOKEN;
  const auth=request.headers.get("Authorization")||"";
  if(!token||!auth.startsWith("Bearer "))return false;
