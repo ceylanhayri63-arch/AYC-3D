@@ -41,7 +41,7 @@ export async function onRequestPost(context) {
   if (env.DB) {
     try {
       const rows = await env.DB.prepare("SELECT name,price_kurus,active FROM products WHERE active=1 ORDER BY sort_order,id").all();
-      catalogContext = "GÜNCEL KATALOG (fiyatlar TL/birim):\\n" + (rows.results || []).map(p => "- " + p.name + ": " + (Number(p.price_kurus)>0 ? (Number(p.price_kurus)/100).toFixed(2) + " TL" : "Teklif alınmalı")).join("\\n");
+      catalogContext = "GÜNCEL KATALOG (fiyatlar TL/birim):\n" + (rows.results || []).map(p => "- " + p.name + ": " + (Number(p.price_kurus)>0 ? (Number(p.price_kurus)/100).toFixed(2) + " TL" : "Teklif alınmalı")).join("\n");
     } catch (error) {
       console.error("AYC chat catalog read failed:", error?.message || String(error));
     }
@@ -56,7 +56,7 @@ export async function onRequestPost(context) {
   }
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
-      messages: [{ role: "system", content: SYSTEM_PROMPT + "\\n\\n" + catalogContext }, ...messages],
+      messages: [{ role: "system", content: SYSTEM_PROMPT + "\n\n" + catalogContext }, ...messages],
       max_completion_tokens: 700,
       temperature: 0.35,
       chat_template_kwargs: { enable_thinking: false }
