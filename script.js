@@ -72,7 +72,8 @@
     return {count,total,subtotal,discount,rate};
   }
   window.addEventListener("ayc:catalog-updated",event=>{
-    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);\n    if(event.detail?.settings)storeSettings=event.detail.settings;
+    const prices=event.detail?.prices||{},activeNames=new Set(event.detail?.activeNames||[]);
+    if(event.detail?.settings)storeSettings=event.detail.settings;
     cart.forEach((item,name)=>{
       if(!activeNames.has(name))cart.delete(name);
       else item.price=Number(prices[name]??item.price);
