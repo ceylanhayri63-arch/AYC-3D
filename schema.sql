@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS orders (
   refund_status TEXT NOT NULL DEFAULT 'none',
   refunded_total REAL NOT NULL DEFAULT 0,
   refunded_at TEXT,
+  shipping_company TEXT,
+  tracking_number TEXT,
+  tracking_url TEXT,
   created_at TEXT NOT NULL,
   paid_at TEXT
 );
