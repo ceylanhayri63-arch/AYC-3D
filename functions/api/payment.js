@@ -1,4 +1,5 @@
 import { requireAdmin } from "./store.js";
+import { currentCustomer } from "./customer.js";
 const API_PATH_INIT = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
 const API_PATH_RETRIEVE = "/payment/iyzipos/checkoutform/auth/ecom/detail";
 const json = (data, status=200) => Response.json(data, {status, headers:{"Cache-Control":"no-store"}});
@@ -114,7 +115,7 @@ export async function createPayment(request,env){
     if(!buyerName||!/^\S+@\S+\.\S+$/.test(email)||phone.replace(/\D/g,"").length<10||!city||address.length<10||!/^\d{11}$/.test(identity)) return json({error:"Ad soyad, geçerli e-posta, telefon, 11 haneli T.C. kimlik numarası, il ve açık adres zorunludur."},400);
     const shipping=0,paid=totals.total;
     if(paid<=0) return json({error:"Ödeme tutarı geçersiz."},400);
-    const orderId=crypto.randomUUID(),origin=new URL(request.url).origin;
+    const orderId=crypto.randomUUID(),origin=new URL(request.url).origin,customer=await currentCustomer(request,env);
     const addressObj={address,contactName:clean(body.name,100),city,country:"Turkey",zipCode:clean(body.zipCode,10)||"00000"};
     const iyziBody={
       locale:"tr",conversationId:orderId,price:money(paid),paidPrice:money(paid),
@@ -125,8 +126,8 @@ export async function createPayment(request,env){
       basketItems:buildBasketItems(totals)
     };
     if(shipping>0) iyziBody.basketItems.push({id:"KARGO",name:"Kargo",category1:"Teslimat",itemType:"VIRTUAL",price:money(shipping)});
-    await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(orderId,"pending",clean(body.name,100),email,phone,city,address,JSON.stringify(totals.lines),totals.subtotal,totals.discount,shipping,paid,new Date().toISOString()).run();
+    await env.DB.prepare("INSERT INTO orders (id,status,customer_name,customer_email,customer_phone,city,address,items_json,subtotal,discount,shipping,total,created_at,customer_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(orderId,"pending",clean(body.name,100),email,phone,city,address,JSON.stringify(totals.lines),totals.subtotal,totals.discount,shipping,paid,new Date().toISOString(),customer?.id||null).run();
     const result=await iyziRequest(env,API_PATH_INIT,iyziBody);
     if(!result.token||(!result.paymentPageUrl&&!result.checkoutFormContent)) throw new Error("iyzico ödeme sayfası bilgileri eksik döndü.");
     await env.DB.prepare("UPDATE orders SET iyzico_token=? WHERE id=?").bind(result.token,orderId).run();
