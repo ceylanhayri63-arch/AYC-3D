@@ -185,7 +185,9 @@ export async function paymentStatus(request,env){
   try{if(env.DB){await env.DB.prepare("SELECT payment_items_json,refunds_json,refund_status,shipping_company,tracking_number,tracking_url FROM orders LIMIT 1").first();paymentSchemaReady=true;}}catch(_){}
   let chatRateLimitReady=false;
   try{if(env.DB){await env.DB.prepare("SELECT ip_hash FROM chat_rate_limits LIMIT 1").first();chatRateLimitReady=true;}}catch(_){}
-  const ready=!!(dbReady&&ordersReady&&paymentSchemaReady&&chatRateLimitReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
+  let accountSettingsReady=false;
+  try{if(env.DB){await env.DB.prepare("SELECT setting_key FROM store_settings LIMIT 1").first();await env.DB.prepare("SELECT token_hash FROM customer_sessions LIMIT 1").first();accountSettingsReady=true;}}catch(_){}
+  const ready=!!(dbReady&&ordersReady&&paymentSchemaReady&&chatRateLimitReady&&accountSettingsReady&&env.IYZICO_API_KEY&&env.IYZICO_SECRET_KEY&&env.AYC_LEGAL_READY==="true");
   return json({ready,provider:"iyzico",shipping:0,message:ready?"iyzico bağlantısı, veritabanı tabloları ve ödeme alanları hazır. Kargo ücretsizdir.":"Ödeme için D1 bağlantısı ve tüm migration'lar, iyzico anahtarları ve tamamlanmış yasal bilgilendirme bekleniyor."});
 }
 
